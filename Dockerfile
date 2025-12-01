@@ -24,8 +24,8 @@ COPY . .
 # ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PRIVATE_STANDALONE=true
 
-# Variables de entorno para el build (si BACKEND_URL se usa durante el build)
-# ENV NEXT_PUBLIC_BACKEND_URL=${BACKEND_URL}
+# Variables de entorno para el build (si NEXT_PUBLIC_API_URL se usa durante el build)
+# ENV NEXT_PUBLIC_NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 
 RUN \
   if [ -f yarn.lock ]; then yarn run build; \
@@ -60,5 +60,5 @@ EXPOSE 5000
 ENV PORT=5000
 ENV HOSTNAME="0.0.0.0"
 
-# BACKEND_URL se pasa como variable de entorno en runtime
+# NEXT_PUBLIC_API_URL se pasa como variable de entorno en runtime
 CMD ["node", "server.js"]

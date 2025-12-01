@@ -96,7 +96,7 @@ export async function refreshAuthToken(): Promise<boolean> {
     }
 
     const response = await fetch(
-      `${process.env.BACKEND_URL}/api/token/refresh/`,
+      `${process.env.NEXT_PUBLIC_API_URL}/api/token/refresh/`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,7 +147,7 @@ export async function authFetch(
   let token = await getAuthToken();
   if (!token) throw new Error("SESSION_EXPIRED");
 
-  const API_URL = process.env.BACKEND_URL || "http://localhost:8000";
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   const makeRequest = async (currentToken: string) => {
     // Normalizamos headers para que siempre sea Record<string,string>

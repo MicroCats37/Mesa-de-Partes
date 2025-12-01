@@ -25,6 +25,8 @@ import {
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import type { Expediente } from "@/validations/expedientes";
+import { CreateSolicitudModal } from "./CreateSolicitudModal";
+import { useEffect, useState } from "react";
 
 interface ExpedienteCardProps {
   expediente: Expediente;
@@ -98,6 +100,16 @@ export function ExpedienteCard({
 
   const canEdit =
     currentUserId === expediente.creado_por.id && !expediente.solicitud;
+
+  const [solicitudModalisOpen, useSolicitudModalisOpen] = useState(false)
+
+  const HandleOpenModalSolicitud = () => {
+    useSolicitudModalisOpen(true)
+  }
+
+  const HandleCloseModalSolicitud = () => {
+    useSolicitudModalisOpen(false)
+  }
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col border">
@@ -237,11 +249,10 @@ export function ExpedienteCard({
               <div>
                 <p className="text-muted-foreground">Fecha Límite:</p>
                 <p
-                  className={`font-medium ${
-                    new Date(expediente.solicitud.fecha_limite) < new Date()
-                      ? "text-destructive"
-                      : "text-emerald-600"
-                  }`}
+                  className={`font-medium ${new Date(expediente.solicitud.fecha_limite) < new Date()
+                    ? "text-destructive"
+                    : "text-emerald-600"
+                    }`}
                 >
                   {format(
                     new Date(expediente.solicitud.fecha_limite),
@@ -323,9 +334,13 @@ export function ExpedienteCard({
             Con Solicitud
           </Badge>
         ) : (
-          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
-            Crear Solicitud
-          </Button>
+          <>
+            <Button onClick={HandleOpenModalSolicitud} size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+              Crear Solicitud
+            </Button>
+            <CreateSolicitudModal isOpen={solicitudModalisOpen} expediente={expediente} onClose={HandleCloseModalSolicitud}></CreateSolicitudModal>
+          </>
+
         )}
       </div>
     </Card>

@@ -34,17 +34,15 @@ import { getUserCookie } from "@/lib/auth/utils";
 import { useFetchUsuariosPorArea } from "@/services/usuariosArea";
 import { getEstadosPorRol } from "@/lib/data/solicitud/estados";
 
-import { useFetchExpedientesCreadosSinSolicitud } from "../../expedientes/_hooks/useExpedientes";
 import {
-  Solicitud,
   SolicitudFormCreateSchema,
-  SolicitudFormUpdateSchema,
 } from "@/validations/solicitudes";
 import {
   useCreateSolicitud,
   usePatchUpdateSolicitud,
 } from "../../solicitudes/_hooks/useSolicitudes";
 import { Expediente } from "@/validations/expedientes";
+import { LoginUserData } from "@/schemas/auth";
 
 interface SolicitudModalProps {
   expediente: Expediente;
@@ -57,7 +55,7 @@ export function CreateSolicitudModal({
   isOpen,
   onClose,
 }: SolicitudModalProps) {
-  const [user, setUser] = useState<any>(undefined);
+  const [user, setUser] = useState<LoginUserData | undefined>(undefined);
   const [selectedArea, setSelectedArea] = useState<string>("");
 
   useEffect(() => {

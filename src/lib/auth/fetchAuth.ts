@@ -8,7 +8,7 @@ import {
   deleteAllAuthCookies,
 } from "./utils";
 
-const API_URL = process.env.BACKEND_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 class FetchClient {
   private async refreshToken(): Promise<boolean> {

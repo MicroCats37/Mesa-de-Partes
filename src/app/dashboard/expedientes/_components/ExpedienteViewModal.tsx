@@ -99,7 +99,7 @@ export default function ExpedienteViewModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] p-0 gap-0 overflow-hidden">
         {/* Header con gradiente */}
-        <DialogHeader className="px-6 py-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-b">
+        <DialogHeader className="px-6 py-4 bg-linear-to-r from-primary/10 via-primary/5 to-transparent border-b">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-primary/10 ring-1 ring-primary/20">
@@ -231,7 +231,7 @@ export default function ExpedienteViewModal({
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="p-4 bg-gradient-to-br from-emerald-50 to-transparent rounded-xl border border-emerald-100 space-y-3">
+                  <div className="p-4 bg-linear-to-br from-emerald-50 to-transparent rounded-xl border border-emerald-100 space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-emerald-500" />
                       <span className="text-sm text-muted-foreground">
@@ -424,7 +424,7 @@ export default function ExpedienteViewModal({
                 {expediente.archivo_principal && (
                   <Button
                     variant="outline"
-                    className="w-full justify-start gap-3 h-auto py-3 bg-gradient-to-r from-red-50 to-transparent hover:from-red-100 border-red-200"
+                    className="w-full justify-start gap-3 h-auto py-3 bg-linear-to-r from-red-50 to-transparent hover:from-red-100 border-red-200"
                     asChild
                   >
                     <a

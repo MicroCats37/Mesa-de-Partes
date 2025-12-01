@@ -12,7 +12,7 @@ import { ZodError } from "zod"; // Importante para manejar errores de tipado
 import { deleteAllAuthCookies, setAuthCookie } from "@/lib/auth/utils";
 import { UserDataLogin } from "@/types";
 
-const API_BASE_URL = process.env.BACKEND_URL || "http://localhost:8000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 // -----------------------------------------------------------
 // UTILIDAD: Llamada a la API de Login
