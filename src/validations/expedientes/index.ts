@@ -87,10 +87,7 @@ export const ArchivoPrincipalFormSchema = z
   .custom<File>((val) => val instanceof File, {
     message: "Se espera un objeto de Archivo (File).",
   })
-  .refine(
-    (file) => file.type === "application/pdf",
-    "El archivo principal debe ser un PDF.",
-  )
+
   .refine(
     (file) => file.size <= MAX_FILE_SIZE,
     `El tamaño máximo del archivo es ${MAX_FILE_SIZE / 1000000}MB.`,
@@ -106,7 +103,6 @@ export const ExpedienteArchivoAnexoFormSchema = z.object({
 // Usamos Omit del tipo original, pero Zod requiere definir los campos explícitamente.
 // Los campos 'archivo_principal' y 'archivo_anexos' son los que contienen File,
 // por lo tanto, deben ser File | null en el ENVÍO.
-const PDF_MIME_TYPE = "multipart/form-data";
 
 export const ExpedienteFormDataSchema = z.object({
   // Campos de Texto Requeridos
@@ -116,7 +112,7 @@ export const ExpedienteFormDataSchema = z.object({
 
   ruc: z.string().min(8, "El RUC requiere 11 caracteres.").nullable(),
 
-  razon_social: z.string().min(8, "La razón social es ").nullable(),
+  razon_social: z.string().min(1, "La razón social es ").nullable(),
 
   apellidos: z.string().min(2, "Los apellidos son requeridos."),
 
@@ -144,7 +140,7 @@ export const ExpedienteFormDataSchema = z.object({
   asunto: z.string().min(5, "El asunto debe tener al menos 5 caracteres."),
 
   // ----------------------------------------------------
-  // 🚨 Archivo Principal: Requerido, debe ser un objeto File y de tipo PDF
+  // 🚨 Archivo Principal: Requerido, debe ser un objeto File
   // Usamos z.unknown() por seguridad de TypeScript.
   archivo_principal: ArchivoPrincipalFormSchema,
   archivos_anexados: z.array(ExpedienteArchivoAnexoFormSchema),

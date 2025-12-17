@@ -1,11 +1,12 @@
 // src/hooks/useApiDelete.ts
 
+import { type UseMutationOptions, useMutation } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import api from "@/lib/api/config";
-import { useMutation, UseMutationOptions } from "@tanstack/react-query";
-import { AxiosError } from "axios";
+import { handleApiError } from "@/lib/api/error-handler";
 
 export function useApiDelete<TData = void>({
-  baseUrl, // e.g., '/api/expedientes'
+  baseUrl,
   options,
 }: {
   baseUrl: string;
@@ -14,13 +15,15 @@ export function useApiDelete<TData = void>({
     "mutationFn"
   >;
 }) {
-  // TData es típicamente 'void' o un mensaje de éxito.
-  // TVariables es el ID (number o string).
   return useMutation<TData, AxiosError, number | string>({
     mutationFn: async (id) => {
-      // Ejecuta la petición con la URL dinámica
-      const { data } = await api.delete(`${baseUrl}/${id}/`);
-      return data as TData;
+      try {
+        const { data } = await api.delete(`${baseUrl}/${id}/`);
+        return data as TData;
+      } catch (error) {
+        // Captura errores de "No se puede eliminar este registro" de Django
+        throw new Error(handleApiError(error));
+      }
     },
     ...options,
   });

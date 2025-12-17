@@ -1,41 +1,40 @@
 "use client";
 
+import { format, formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale";
+import {
+  AlertCircle,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  File,
+  FileText,
+  Hash,
+  Layers,
+  Mail,
+  MapPin,
+  Paperclip,
+  Phone,
+  Timer,
+  User,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-import {
-  FileText,
-  User,
-  MapPin,
-  Calendar,
-  Phone,
-  Mail,
-  File,
-  Building2,
-  ExternalLink,
-  Hash,
-  Clock,
-  Layers,
-  Paperclip,
-  UserCheck,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  Timer,
-} from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
-import { es } from "date-fns/locale";
-import type { Expediente } from "@/validations/expedientes";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import type { Expediente } from "@/validations/expedientes";
 
 interface ExpedienteViewModalProps {
   expediente: Expediente | null;
@@ -56,7 +55,7 @@ export default function ExpedienteViewModal({
 
   const getEstadoConfig = (estado: string) => {
     switch (estado?.toUpperCase()) {
-      case "PENDIENTE":
+      case "EN_GESTION_MP":
         return {
           color: "bg-amber-100 text-amber-800 border-amber-200",
           icon: Timer,

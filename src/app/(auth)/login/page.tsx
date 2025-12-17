@@ -1,6 +1,7 @@
+"use client";
 import { LoginForm } from "@/components/auth/loginform";
 import Image from "next/image";
-
+import logoImg from "@/public/images/logo.png";
 export default function LoginPage() {
   return (
     <div className="flex items-center justify-center min-h-screen p-4">
@@ -11,6 +12,8 @@ export default function LoginPage() {
             <div className="relative w-24 h-24 rounded-full bg-white/10 backdrop-blur-sm border-2 border-cip-gold/30 shadow-2xl shadow-cip-gold/20 p-2">
               <img
                 src="/images/logo.png"
+                width={100}
+                height={100}
                 alt="CIP Logo"
                 className="object-contain rounded-full"
               />

@@ -1,3 +1,4 @@
+"use client";
 import type React from "react";
 export default function AuthLayout({
   children,
@@ -5,7 +6,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cip-red via-cip-red-dark to-neutral-900">
+    <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-cip-red via-cip-red-dark to-neutral-900">
       {/* Decorative circles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-cip-gold/20 rounded-full blur-3xl animate-pulse"></div>

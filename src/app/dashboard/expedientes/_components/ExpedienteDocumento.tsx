@@ -1,7 +1,7 @@
+import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Expediente } from "@/validations/expedientes";
-import { FileText } from "lucide-react";
+import type { Expediente } from "@/validations/expedientes";
 
 export const ExpedienteDocumentsSection = ({
   documento_principal,
@@ -21,7 +21,7 @@ export const ExpedienteDocumentsSection = ({
       <h3 className="font-semibold text-gray-700">Documento Principal</h3>
       <div className="flex justify-between items-center p-3 border rounded-lg bg-blue-50/50">
         <span className="text-sm font-medium text-blue-700 truncate">
-          Archivo Principal (PDF)
+          Archivo Principal
         </span>
         <a href={documento_principal} target="_blank" rel="noopener noreferrer">
           <Button variant="outline" size="sm">

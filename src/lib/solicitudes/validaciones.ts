@@ -1,7 +1,7 @@
 export const solicitudValidations = {
   estado: (estado: string) => {
     const estadosValidos = [
-      "PENDIENTE",
+      "EN_GESTION_MP",
       "EN_PROCESO",
       "COMPLETADA",
       "RECHAZADA",

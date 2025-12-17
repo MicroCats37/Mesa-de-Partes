@@ -1,9 +1,9 @@
 "use client";
 
-import { Menu, Bell, User, LogOut, Settings, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Bell, ChevronDown, LogOut, Menu, Settings, User } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LoginUserData } from "@/schemas/auth";
+import type { LoginUserData } from "@/schemas/auth";
 
 interface HeaderProps {
   sidebarOpen: boolean;

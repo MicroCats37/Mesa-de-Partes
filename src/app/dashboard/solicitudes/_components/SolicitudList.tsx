@@ -1,195 +1,125 @@
+// src/app/dashboard/solicitudes/SolicitudList.tsx (Refactorizado como Presentational)
+
 "use client";
 
-import { useState, useMemo } from "react";
-
+import { ChevronLeft, ChevronRight, Frown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  useFetchSolicitudesPaginated,
-  useFetchSolicitudesAsignadasPaginated,
-  useFetchSolicitudesCreadasPaginated,
-  useFetchSolicitudesMiAreaPaginated,
-} from "./../_hooks/useSolicitudes";
-
+import type { LoginUserData } from "@/schemas/auth";
+import type { Solicitud } from "@/validations/solicitudes";
 import { SolicitudCard } from "./SolicitudCard";
-import { Solicitud } from "@/validations/solicitudes";
 
-type ViewType = "todas" | "asignadas" | "creadas" | "mi-area";
-
+/**
+ * Interfaz de Props: Recibe el estado final de los datos y los handlers del Shell.
+ */
 interface SolicitudListProps {
-  viewType: ViewType;
-  searchQuery: string;
-  estadoFilter: string;
-  onEdit: (solicitud: Solicitud) => void;
-  pageSize?: number;
+  user: LoginUserData;
+  data: Solicitud[];
+  isLoading: boolean;
+  error: Error | null; // O el tipo de error que maneje tu sistema
+  // Props de Paginación
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  pageSize: number;
+  onPageChange: (newPage: number) => void;
 }
 
 export function SolicitudList({
-  viewType,
-  searchQuery,
-  estadoFilter,
-  onEdit,
-  pageSize = 10,
+  user,
+  data,
+  isLoading,
+  error,
+  currentPage,
+  totalPages,
+  totalItems,
+  pageSize,
+  onPageChange,
 }: SolicitudListProps) {
-  const [page, setPage] = useState(0);
-  const offset = page * pageSize;
+  const offset = (currentPage - 1) * pageSize;
 
-  const hookParams = { limit: pageSize, offset };
-  const {
-    data: allData,
-    isLoading: allLoading,
-    error: allError,
-  } = useFetchSolicitudesPaginated(
-    viewType === "todas" ? hookParams : undefined,
-  );
-
-  const {
-    data: asignadasData,
-    isLoading: asignadasLoading,
-    error: asignadasError,
-  } = useFetchSolicitudesAsignadasPaginated(
-    viewType === "asignadas" ? hookParams : undefined,
-  );
-  const {
-    data: creadasData,
-    isLoading: creadasLoading,
-    error: creadasError,
-  } = useFetchSolicitudesCreadasPaginated(
-    viewType === "creadas" ? hookParams : undefined,
-  );
-
-  const {
-    data: miAreaData,
-    isLoading: miAreaLoading,
-    error: miAreaError,
-  } = useFetchSolicitudesMiAreaPaginated(
-    viewType === "mi-area" ? hookParams : undefined,
-  );
-
-  // Map to current data based on view
-  const data =
-    viewType === "todas"
-      ? allData
-      : viewType === "asignadas"
-        ? asignadasData
-        : viewType === "creadas"
-          ? creadasData
-          : miAreaData;
-
-  const isLoading =
-    viewType === "todas"
-      ? allLoading
-      : viewType === "asignadas"
-        ? asignadasLoading
-        : viewType === "creadas"
-          ? creadasLoading
-          : miAreaLoading;
-
-  const error =
-    viewType === "todas"
-      ? allError
-      : viewType === "asignadas"
-        ? asignadasError
-        : viewType === "creadas"
-          ? creadasError
-          : miAreaError;
-
-  const filteredResults = useMemo(() => {
-    if (!data?.results) return [];
-
-    return data.results.filter((solicitud) => {
-      const matchesSearch =
-        !searchQuery ||
-        solicitud.expediente.id_publico
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase());
-
-      const matchesEstado =
-        estadoFilter === "" ||
-        estadoFilter === "all" ||
-        solicitud.estado === estadoFilter;
-
-      return matchesSearch && matchesEstado;
-    });
-  }, [data?.results, searchQuery, estadoFilter]);
-
-  const totalPages = data ? Math.ceil(data.count / pageSize) : 0;
-  const currentPage = page + 1;
-  const totalItems = data?.count || 0;
-
-  if (error) {
+  // --------------------------------------------------------
+  // 1. Estados de Carga, Error y Vacío
+  // --------------------------------------------------------
+  if (isLoading) {
     return (
-      <Card className="border-red-200 bg-red-50">
-        <CardContent className="pt-6">
-          <p className="text-sm text-red-600">Error al cargar solicitudes</p>
-        </CardContent>
+      <Card className="p-10 text-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-3" />
+        <p className="text-lg font-medium">Cargando solicitudes...</p>
       </Card>
     );
   }
 
+  if (error) {
+    return (
+      <Card className="p-10 text-center border-destructive bg-destructive/5">
+        <Frown className="h-8 w-8 text-destructive mx-auto mb-3" />
+        <p className="text-lg font-medium text-destructive">
+          Error al cargar las solicitudes.
+        </p>
+        <p className="text-sm text-destructive/80 mt-1">{error.message}</p>
+      </Card>
+    );
+  }
+
+  if (totalItems === 0) {
+    return (
+      <Card className="p-10 text-center bg-muted/30">
+        <Frown className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
+        <p className="text-lg font-medium text-muted-foreground">
+          No se encontraron solicitudes.
+        </p>
+        <p className="text-sm text-muted-foreground/80 mt-1">
+          Intente con otros filtros o criterios de búsqueda.
+        </p>
+      </Card>
+    );
+  }
+
+  // --------------------------------------------------------
+  // 2. Renderizado de la Lista y Paginación
+  // --------------------------------------------------------
   return (
     <div className="space-y-4">
-      {isLoading ? (
-        <Card>
-          <CardContent className="pt-6">
-            <div className="animate-pulse space-y-2">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-20 bg-gray-200 rounded" />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      ) : !data || filteredResults.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-gray-500">
-              No hay solicitudes para mostrar
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <div className="space-y-2">
-            {filteredResults.map((solicitud) => (
-              <SolicitudCard
-                key={solicitud.id}
-                solicitud={solicitud}
-                onEdit={() => onEdit(solicitud)}
-              />
-            ))}
-          </div>
+      {/* Listado de Solicitudes */}
+      <div className="grid grid-cols-1 gap-4">
+        {data.map((solicitud) => (
+          // SolicitudCard maneja sus propios modales (Actualizar y Comentarios)
+          <SolicitudCard user={user} key={solicitud.id} solicitud={solicitud} />
+        ))}
+      </div>
 
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-            <div className="text-sm text-gray-600">
-              Mostrando {offset + 1} a {Math.min(offset + pageSize, totalItems)}{" "}
-              de {totalItems} solicitudes
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(Math.max(0, page - 1))}
-                disabled={page === 0}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <div className="flex items-center gap-1 px-3">
-                <span className="text-sm font-medium">{currentPage}</span>
-                <span className="text-sm text-gray-500">/</span>
-                <span className="text-sm text-gray-500">{totalPages}</span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(page + 1)}
-                disabled={page >= totalPages - 1 || totalPages === 0}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+      {/* Control de Paginación */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+          <div className="text-sm text-gray-600">
+            Mostrando {offset + 1} a {Math.min(offset + pageSize, totalItems)}{" "}
+            de {totalItems} solicitudes
           </div>
-        </>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPageChange(currentPage - 1)}
+              disabled={currentPage <= 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex items-center gap-1 px-3">
+              <span className="text-sm font-medium">{currentPage}</span>
+              <span className="text-sm text-gray-500">/</span>
+              <span className="text-sm text-gray-500">{totalPages}</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPageChange(currentPage + 1)}
+              disabled={currentPage >= totalPages}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

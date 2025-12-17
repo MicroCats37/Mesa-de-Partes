@@ -1,16 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-
-import {
-  LoginFormDataType,
-  LoginResponseSchema,
-  LoginFormDataSchema,
-  LoginUserData,
-} from "@/schemas/auth";
-import { ZodError } from "zod"; // Importante para manejar errores de tipado
+import type { ZodError } from "zod"; // Importante para manejar errores de tipado
 import { deleteAllAuthCookies, setAuthCookie } from "@/lib/auth/utils";
-import { UserDataLogin } from "@/types";
+import {
+  LoginFormDataSchema,
+  type LoginFormDataType,
+  LoginResponseSchema,
+  type LoginUserData,
+} from "@/schemas/auth";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 

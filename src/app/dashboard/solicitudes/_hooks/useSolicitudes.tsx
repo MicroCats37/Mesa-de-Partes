@@ -1,214 +1,26 @@
-import api from "@/lib/api/config";
+// src/app/dashboard/solicitudes/_hooks/useSolicitudes.ts
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { z } from "zod";
+import { useApiCreate } from "@/hooks/useApiCreate";
+import { useApiDelete } from "@/hooks/useApiDelete";
+// Hooks genéricos base
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { useApiUpdate } from "@/hooks/useApiUpdate";
 
 import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryKey,
-} from "@tanstack/react-query";
+  type Solicitud,
+  type SolicitudCreate,
+  SolicitudSchema,
+  type SolicitudUpdate,
+} from "@/validations/solicitudes";
 
-import type { AxiosError } from "axios";
-import { z } from "zod";
-import { toast } from "sonner";
-import { useApiQuery } from "@/hooks/useApiQuery";
 import {
   EXPEDIENTES_QUERY_KEY,
   invalidateExpedientesList,
 } from "../../expedientes/_hooks/useExpedientes";
-import {
-  Solicitud,
-  SolicitudCreate,
-  SolicitudSchema,
-  SolicitudUpdate,
-  SolicitudFormUpdateSchema,
-} from "@/validations/solicitudes";
 
-const SolicitudListResponseSchema = z.object({
-  results: z.array(SolicitudSchema),
-});
-
-type SolicitudListResponse = z.infer<typeof SolicitudListResponseSchema>;
-
-const SOLICITUDES_QUERY_KEY: QueryKey = ["solicitudes"];
-
-/**
- * Hook para obtener TODAS las solicitudes. (GET /api/solicitudes/)
- */
-export const useFetchSolicitudes = () => {
-  return useApiQuery<SolicitudListResponse>({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "all"],
-    url: "/api/solicitudes/",
-    schema: SolicitudListResponseSchema,
-    queryOptions: {
-      staleTime: Infinity, // 5 min
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-/**
- * Hook para obtener las solicitudes ASIGNADAS. (GET /api/solicitudes/asignadas)
- */
-export const useFetchSolicitudesAsignadas = () => {
-  return useApiQuery<SolicitudListResponse>({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "asignadas"],
-    url: "/api/solicitudes/asignadas/",
-    schema: SolicitudListResponseSchema,
-    queryOptions: {
-      staleTime: Infinity, // 5 min
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-/**
- * Hook para obtener las solicitudes CREADAS por el usuario. (GET /api/solicitudes/creadas)
- */
-export const useFetchSolicitudesCreadas = () => {
-  return useApiQuery<SolicitudListResponse>({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "creadas"],
-    url: "/api/solicitudes/creadas/",
-    schema: SolicitudListResponseSchema,
-    queryOptions: {
-      staleTime: Infinity, // 5 min
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-/**
- * Hook para obtener las solicitudes de MI ÁREA. (GET /api/solicitudes/mi_area)
- */
-export const useFetchSolicitudesMiArea = () => {
-  return useApiQuery<SolicitudListResponse>({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "mi-area"],
-    url: "/api/solicitudes/mi-area/",
-    schema: SolicitudListResponseSchema,
-    queryOptions: {
-      staleTime: Infinity, // 5 min
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-const invalidateAllSolicitudes = (
-  queryClient: ReturnType<typeof useQueryClient>,
-) => {
-  queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
-};
-
-/**
- * Hook para CREAR una nueva solicitud (POST).
- */
-export const useCreateSolicitud = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation<SolicitudUpdate, AxiosError, SolicitudCreate>({
-    mutationFn: async (data) => {
-      console.log("[v0] Creating solicitud with data:", data);
-      const response = await api.post("/api/solicitudes/", data);
-      console.log("[v0] Create solicitud response:", response.data);
-      return SolicitudFormUpdateSchema.parse(response.data);
-    },
-
-    onSuccess: () => {
-      toast.success("Solicitud creada correctamente");
-
-      // 🔄 Refrescar todas las solicitudes (con o sin filtros)
-      queryClient.invalidateQueries({
-        queryKey: SOLICITUDES_QUERY_KEY,
-      });
-
-      // 🔄 Refrescar listado general de expedientes
-      invalidateExpedientesList(queryClient);
-
-      // 🔄 Refrescar expedientes creados sin solicitud
-      queryClient.invalidateQueries({
-        queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas-sin-solicitud"],
-      });
-    },
-
-    onError: (error: any) => {
-      console.error("[v0] Error creating solicitud:", error);
-      toast.error(
-        `Error al crear solicitud: ${
-          error.response?.data?.message?.response || error.message
-        }`,
-      );
-    },
-  });
-};
-/**
- * Hook para ACTUALIZAR (PATCH) una solicitud existente.
- */
-export const usePatchUpdateSolicitud = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    SolicitudUpdate,
-    AxiosError,
-    { id: number; data: SolicitudUpdate }
-  >({
-    mutationFn: async ({ id, data }) => {
-      console.log("[v0] Updating solicitud", id, "with data:", data);
-      const response = await api.patch(`/api/solicitudes/${id}/`, data);
-      console.log("[v0] Update solicitud response:", response.data);
-      return SolicitudFormUpdateSchema.parse(response.data);
-    },
-    onSuccess: () => {
-      toast.success("Solicitud actualizada correctamente");
-      queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
-    },
-    onError: (error: any) => {
-      console.error("[v0] Error updating solicitud:", error);
-      toast.error(
-        `Error al actualizar solicitud: ${error.response?.data?.message?.response || error.message}`,
-      );
-    },
-  });
-};
-
-/**
- * Hook para ACTUALIZAR (PUT) una solicitud existente.
- */
-export const usePutUpdateSolicitud = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    Solicitud,
-    AxiosError,
-    { id: number; data: SolicitudUpdate }
-  >({
-    mutationFn: async ({ id, data }) => {
-      const response = await api.put(`/api/solicitudes/${id}/`, data);
-      return SolicitudSchema.parse(response.data);
-    },
-    onSuccess: () => {
-      invalidateAllSolicitudes(queryClient);
-    },
-  });
-};
-
-/**
- * Hook para ELIMINAR (DELETE) una solicitud por ID.
- */
-export const useDeleteSolicitud = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, AxiosError, number>({
-    mutationFn: async (id: number) => {
-      await api.delete(`/api/solicitudes/${id}/`);
-    },
-    onSuccess: () => {
-      invalidateAllSolicitudes(queryClient);
-    },
-  });
-};
-
+// --- ESQUEMAS DE RESPUESTA ---
 const SolicitudPaginatedResponseSchema = z.object({
   count: z.number(),
   next: z.string().nullable(),
@@ -216,97 +28,177 @@ const SolicitudPaginatedResponseSchema = z.object({
   results: z.array(SolicitudSchema),
 });
 
-type SolicitudPaginatedResponse = z.infer<
+export type SolicitudPaginatedResponse = z.infer<
   typeof SolicitudPaginatedResponseSchema
 >;
 
-interface PaginationParams {
-  limit?: number;
-  offset?: number;
-}
-
-/**
- * Hook para obtener solicitudes con paginación (GET /api/solicitudes/)
+/** * TIPO FLEXIBLE PARA QUERY PARAMS
+ * Permite cualquier string como llave para soportar filtros dinámicos del backend
  */
-export const useFetchSolicitudesPaginated = (params?: PaginationParams) => {
-  return useQuery<SolicitudPaginatedResponse, AxiosError>({
-    queryKey: [
-      ...SOLICITUDES_QUERY_KEY,
-      "paginated",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    queryFn: async () => {
-      const response = await api.get("/api/solicitudes/", { params });
-      return SolicitudPaginatedResponseSchema.parse(response.data);
+export type SolicitudQueryParams = Record<
+  string,
+  string | number | boolean | undefined
+>;
+
+export const SOLICITUDES_QUERY_KEY = ["solicitudes"] as const;
+
+// --- HELPER DE INVALIDACIÓN ---
+const useSolicitudInvalidator = () => {
+  const queryClient = useQueryClient();
+  return () => {
+    // Invalida todas las versiones de solicitudes
+    queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
+    // Invalida expedientes para mantener sincronía
+    invalidateExpedientesList(queryClient);
+    queryClient.invalidateQueries({
+      queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas-sin-solicitud"],
+    });
+  };
+};
+
+// --- HOOKS DE CONSULTA ---
+
+/** * Obtiene todas las solicitudes con filtros dinámicos
+ * @param params - Objeto con filtros (ej: { search: 'abc', estado: 'PEN', page: 1 })
+ */
+export const useFetchSolicitudes = (params?: SolicitudQueryParams) => {
+  return useApiQuery({
+    // La inclusión de params en la queryKey permite que React Query
+    // detecte cambios en la URL y haga refetch automáticamente.
+    queryKey: [...SOLICITUDES_QUERY_KEY, "list", params],
+    url: "/api/solicitudes/",
+    params: params as Record<string, unknown> | undefined,
+    schema: SolicitudPaginatedResponseSchema,
+    queryOptions: {
+      staleTime: Infinity, // 5 min
+      // Mantiene los datos actuales en pantalla mientras se cargan los filtrados (evita parpadeos)
+      placeholderData: (previousData) => previousData,
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    refetchOnWindowFocus: false,
   });
 };
 
 /**
- * Hook para obtener solicitudes asignadas al usuario con paginación
+ * Obtiene el detalle de una solicitud específica por su ID
+ * @param id - El ID de la solicitud (number o string)
  */
-export const useFetchSolicitudesAsignadasPaginated = (
-  params?: PaginationParams,
+export const useFetchSolicitudById = (
+  id: number | string | undefined | null,
 ) => {
-  return useQuery<SolicitudPaginatedResponse, AxiosError>({
-    queryKey: [
-      ...SOLICITUDES_QUERY_KEY,
-      "asignadas",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    queryFn: async () => {
-      const response = await api.get("/api/solicitudes/asignadas/", { params });
-      return SolicitudPaginatedResponseSchema.parse(response.data);
+  return useApiQuery({
+    // 1. QueryKey única incluyendo el ID para cachear por separado cada solicitud
+    queryKey: [...SOLICITUDES_QUERY_KEY, "detail", id],
+
+    // 2. URL dinámica. Si no hay ID, pasamos null para que useApiQuery lo maneje (o el enabled lo bloquee)
+    url: id ? `/api/solicitudes/${id}/` : null,
+
+    // 3. Schema para validar un SOLO objeto solicitud (no paginado)
+    schema: SolicitudSchema,
+
+    // 4. Opciones de React Query
+    queryOptions: {
+      // Solo se ejecuta si existe un ID válido
+      enabled: !!id,
+
+      // Mantiene la data en caché por 5 minutos antes de considerarla "vieja"
+      staleTime: 1000 * 60 * 5,
+
+      // Si falla, no reintentar infinitamente si es un 404
+      retry: (failureCount, error) => {
+        if (error.response?.status === 404) return false;
+        return failureCount < 2;
+      },
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
   });
 };
 
-/**
- * Hook para obtener solicitudes creadas por el usuario con paginación
- */
-export const useFetchSolicitudesCreadasPaginated = (
-  params?: PaginationParams,
-) => {
-  return useQuery<SolicitudPaginatedResponse, AxiosError>({
-    queryKey: [
-      ...SOLICITUDES_QUERY_KEY,
-      "creadas",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    queryFn: async () => {
-      const response = await api.get("/api/solicitudes/creadas/", { params });
-      return SolicitudPaginatedResponseSchema.parse(response.data);
-    },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+/** Obtiene solicitudes asignadas con filtros */
+export const useFetchSolicitudesAsignadas = (params?: SolicitudQueryParams) => {
+  return useApiQuery({
+    queryKey: [...SOLICITUDES_QUERY_KEY, "asignadas", params],
+    url: "/api/solicitudes/asignadas/",
+    params: params as Record<string, unknown> | undefined,
+    schema: SolicitudPaginatedResponseSchema,
+    queryOptions: { placeholderData: (previousData) => previousData },
   });
 };
 
-/**
- * Hook para obtener solicitudes del área del usuario con paginación
- */
-export const useFetchSolicitudesMiAreaPaginated = (
-  params?: PaginationParams,
+/** Obtiene solicitudes creadas por el usuario con filtros */
+export const useFetchSolicitudesCreadas = (params?: SolicitudQueryParams) => {
+  return useApiQuery({
+    queryKey: [...SOLICITUDES_QUERY_KEY, "creadas", params],
+    url: "/api/solicitudes/creadas/",
+    params: params as Record<string, unknown> | undefined,
+    schema: SolicitudPaginatedResponseSchema,
+    queryOptions: { placeholderData: (previousData) => previousData },
+  });
+};
+
+/** Obtiene solicitudes del área del usuario con filtros */
+export const useFetchSolicitudesMiArea = (params?: SolicitudQueryParams) => {
+  return useApiQuery({
+    queryKey: [...SOLICITUDES_QUERY_KEY, "mi-area", params],
+    url: "/api/solicitudes/mi-area/",
+    params: params as Record<string, unknown> | undefined,
+    schema: SolicitudPaginatedResponseSchema,
+    queryOptions: { placeholderData: (previousData) => previousData },
+  });
+};
+
+export const useFetchSolicitudesAdjuntadas = (
+  params?: SolicitudQueryParams,
 ) => {
-  return useQuery<SolicitudPaginatedResponse, AxiosError>({
-    queryKey: [
-      ...SOLICITUDES_QUERY_KEY,
-      "mi-area",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    queryFn: async () => {
-      const response = await api.get("/api/solicitudes/mi-area/", { params });
-      return SolicitudPaginatedResponseSchema.parse(response.data);
+  return useApiQuery({
+    queryKey: [...SOLICITUDES_QUERY_KEY, "adjuntadas", params],
+    url: "/api/solicitudes/adjuntadas/",
+    params: params as Record<string, unknown> | undefined,
+    schema: SolicitudPaginatedResponseSchema,
+    queryOptions: { placeholderData: (previousData) => previousData },
+  });
+};
+
+// --- HOOKS DE ACCIÓN (MUTATIONS) ---
+
+export const useCreateSolicitud = () => {
+  const invalidate = useSolicitudInvalidator();
+  return useApiCreate<Solicitud, SolicitudCreate>({
+    url: "/api/solicitudes/",
+    schema: SolicitudSchema,
+    options: {
+      onSuccess: () => {
+        toast.success("Solicitud creada correctamente");
+        invalidate();
+      },
+      onError: (error: Error) => toast.error(error.message),
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+  });
+};
+
+export const useUpdateSolicitud = () => {
+  const invalidate = useSolicitudInvalidator();
+  return useApiUpdate<Solicitud, FormData | SolicitudUpdate>({
+    baseUrl: "/api/solicitudes",
+    method: "PATCH",
+    schema: SolicitudSchema,
+    options: {
+      onSuccess: () => {
+        toast.success("Solicitud actualizada correctamente");
+        invalidate();
+      },
+      onError: (error: Error) => toast.error(error.message),
+    },
+  });
+};
+
+export const useDeleteSolicitud = () => {
+  const invalidate = useSolicitudInvalidator();
+  return useApiDelete({
+    baseUrl: "/api/solicitudes",
+    options: {
+      onSuccess: () => {
+        toast.success("Solicitud eliminada");
+        invalidate();
+      },
+      onError: (error: Error) => toast.error(error.message),
+    },
   });
 };

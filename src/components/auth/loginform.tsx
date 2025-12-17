@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, Loader2, Lock, User as UserIcon } from "lucide-react";
+import { useState, useTransition } from "react"; // 2. Hook para Server Actions
+import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { loginAction } from "@/actions/auth"; // 1. Importa la Server Action
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Form,
   FormControl,
@@ -15,10 +16,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Lock, User as UserIcon, AlertCircle, Loader2 } from "lucide-react";
-import { loginAction } from "@/actions/auth"; // 1. Importa la Server Action
+import { Input } from "@/components/ui/input";
 import { useAppStore } from "@/store/authStorage"; // Mantener para la limpieza del store (si es necesario)
-import { useTransition } from "react"; // 2. Hook para Server Actions
 
 const loginSchema = z.object({
   username: z.string().min(1, "El usuario es requerido"),
@@ -69,7 +68,7 @@ export function LoginForm() {
         {/* ... (Renderizado de error sin cambios) ... */}
         {error && (
           <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 border border-red-200">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
             <p className="text-sm text-red-700">{error}</p>
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Loader2, ExternalLink } from "lucide-react";
 
 interface PDFViewerProps {
   url: string;
@@ -23,7 +23,7 @@ export function PDFViewer({ url, title = "Documento" }: PDFViewerProps) {
     return url.split(".").pop()?.toLowerCase() || "";
   };
 
-  const isPDF = getFileExtension(url) === "pdf";
+  const isPDF = getFileExtension(url);
 
   return (
     <>

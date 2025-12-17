@@ -1,7 +1,7 @@
 // store/useAppStore.ts (Mínimos Cambios en Nombres)
 
-import { create, StateCreator } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { create, type StateCreator } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 // =================================================================
 // 1. INTERFACES DE DATOS (Se mantienen tus nombres originales)
@@ -14,8 +14,8 @@ export interface PerfilDetalles {
   area: string;
 }
 
-// Datos de Usuario para el LOGIN (UserDataLogin)
-export interface UserDataLogin {
+// Datos de Usuario para el LOGIN (LoginUserData)
+export interface LoginUserData {
   id: number;
   username: string;
   fullname: string;
@@ -25,7 +25,7 @@ export interface UserDataLogin {
 }
 
 // Datos de Usuario para el ENDPOINT /me (UserDataMe)
-export interface UserDataMe extends UserDataLogin {
+export interface UserDataMe extends LoginUserData {
   permisos: string[];
 }
 
@@ -35,7 +35,7 @@ export interface UserDataMe extends UserDataLogin {
 
 // ESTADO de Autenticación
 export interface AuthSliceState {
-  auth_user: UserDataLogin | null; // Anteriormente: user
+  auth_user: LoginUserData | null; // Anteriormente: user
   auth_accessToken: string | null; // Anteriormente: accessToken
   auth_refreshToken: string | null; // Anteriormente: refreshToken
 }
@@ -44,7 +44,7 @@ export interface AuthSliceState {
 export interface AuthSliceActions {
   auth_setSession: (session: {
     // Anteriormente: setSession
-    user: UserDataLogin;
+    user: LoginUserData;
     access: string;
     refresh: string;
   }) => void;

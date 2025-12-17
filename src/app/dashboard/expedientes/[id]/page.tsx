@@ -1,26 +1,30 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ArrowLeft,
+  Building2,
   Calendar,
-  FolderOpen,
+  Clock,
+  FileText,
+  Hash,
   Mail,
   MapPin,
   Phone,
+  User,
+  UserCircle,
 } from "lucide-react";
-import Link from "next/link";
-
 import { useParams, useRouter } from "next/navigation";
-
-import { useFetchExpedientesForId } from "../_hooks/useExpedientes";
+import { Badge } from "@/components/ui/badge"; // Asegúrate de tener este componente, si no, usa un div con clases
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator"; // Componente standard de shadcn, opcional si no lo tienes
 import { ExpedienteDocumentsSection } from "../_components/ExpedienteDocumento";
+import { useFetchExpedienteById } from "../_hooks/useExpedientes";
 
 export default function ExpedienteDetailPage() {
   const params = useParams();
   const router = useRouter();
-  // Asumiendo que 'id' puede ser un array o string en Next.js, lo forzamos a string.
+
   const expedienteId = Array.isArray(params.id)
     ? params.id[0]
     : (params.id as string);
@@ -29,262 +33,232 @@ export default function ExpedienteDetailPage() {
     data: expediente,
     isLoading,
     error,
-  } = useFetchExpedientesForId(expedienteId);
+  } = useFetchExpedienteById(expedienteId);
 
+  // --- LOADING STATE MEJORADO ---
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto">
+      <div className="min-h-screen bg-muted/20 p-6 flex flex-col gap-6">
+        <div className="h-8 w-32 bg-gray-200 rounded animate-pulse" />
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="md:col-span-2 h-64 bg-gray-200 rounded-xl animate-pulse" />
+          <div className="h-64 bg-gray-200 rounded-xl animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  // --- ERROR STATE ---
+  if (error || !expediente) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+        <h2 className="text-xl font-bold text-destructive">
+          No se pudo cargar el expediente
+        </h2>
+        <Button onClick={() => router.back()} variant="outline">
+          <ArrowLeft className="mr-2 h-4 w-4" /> Volver
+        </Button>
+      </div>
+    );
+  }
+
+  // --- HELPERS ---
+  const isPersonaNatural = expediente.tipo_persona === "NATURAL";
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("es-PE", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-muted/10 p-4 md:p-8 space-y-6">
+      {/* 1. HEADER: Navegación y Título Principal */}
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
           <Button
             onClick={() => router.back()}
             variant="ghost"
-            className="mb-4 gap-2 text-gray-600"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Cargando Expediente...
+            <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="animate-pulse space-y-6">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-24 bg-gray-200 rounded-xl" />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !expediente) {
-    return (
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto">
-          <Button
-            onClick={() => router.back()}
-            variant="outline"
-            className="mb-4 gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Volver
-          </Button>
-          <Card className="border-red-400 bg-red-50 shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-xl text-red-700">
-                Error al Cargar Expediente
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-red-600 font-mono text-sm break-all">
-                {error
-                  ? JSON.stringify(error)
-                  : "El expediente solicitado no existe o hubo un error de conexión."}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  const tipoPersonaLabel =
-    expediente.tipo_persona === "NATURAL" ? "Persona Natural" : "Jurídica";
-
-  return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b pb-4">
-          <div className="flex items-center gap-4">
-            {/* Botón de Volver Destacado */}
-            <Button
-              onClick={() => router.back()}
-              variant="outline"
-              size="icon"
-              className="shadow-md"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-3xl font-extrabold text-gray-900">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
                 {expediente.id_publico}
               </h1>
-              <p className="text-gray-500 font-medium">{tipoPersonaLabel}</p>
+              <Badge
+                variant={isPersonaNatural ? "default" : "secondary"}
+                className="uppercase text-[10px] tracking-wider"
+              >
+                {isPersonaNatural ? "Natural" : "Jurídica"}
+              </Badge>
             </div>
           </div>
-          {/* Botón de Acción Principal (e.g., Editar) - Espacio para futuras acciones */}
-          <Link href={`/expedientes/editar/${expediente.id_publico}`}>
-            <Button className="bg-blue-600 hover:bg-blue-700 shadow-lg">
-              Editar Expediente
-            </Button>
-          </Link>
         </div>
+      </div>
 
-        {/* Informacion del Expediente (Nueva Tarjeta) */}
-        <Card className="border-l-4 border-blue-500">
-          <CardHeader>
-            <CardTitle className="text-xl flex items-center gap-2 text-blue-700">
-              <FolderOpen className="h-5 w-5" />
-              Detalles del Caso
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm text-gray-600">Asunto</p>
-              <p className="font-semibold text-lg">{expediente.asunto}</p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
+      {/* 2. GRID PRINCIPAL */}
+      <div className="grid gap-6 md:grid-cols-3">
+        {/* COLUMNA IZQUIERDA (2/3): Información Principal */}
+        <div className="md:col-span-2 space-y-6">
+          {/* Tarjeta de Datos del Solicitante */}
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3 border-b bg-muted/30">
+              <CardTitle className="text-base font-medium flex items-center gap-2">
+                {isPersonaNatural ? (
+                  <User className="w-4 h-4 text-primary" />
+                ) : (
+                  <Building2 className="w-4 h-4 text-primary" />
+                )}
+                Datos del Solicitante
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 grid md:grid-cols-2 gap-6">
               <div>
-                <p className="text-sm text-gray-600">ID Interno</p>
-                <p className="font-medium text-gray-800">{expediente.id}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Folios Registrados</p>
-                <p className="font-medium text-gray-800">
-                  {expediente.numero_folios}
+                <p className="text-xs font-medium text-muted-foreground uppercase">
+                  Nombre / Razón Social
+                </p>
+                <p className="text-sm font-semibold mt-1">
+                  {isPersonaNatural
+                    ? `${expediente.nombres} ${expediente.apellidos}`
+                    : expediente.razon_social}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Tipo de Persona</p>
-                <p className="font-medium text-gray-800">{tipoPersonaLabel}</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase">
+                  Documento Identidad
+                </p>
+                <p className="text-sm font-medium mt-1 font-mono text-foreground/80">
+                  {isPersonaNatural
+                    ? `DNI: ${expediente.dni} `
+                    : `RUC: ${expediente.ruc}`}
+                </p>
+                {/* Mostrar el otro doc si existe y es jurídica */}
+                {!isPersonaNatural && expediente.numero_documento && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {expediente.tipo_documento}: {expediente.numero_documento}
+                  </p>
+                )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
 
-        {/* Main Info Cards */}
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Datos Personales/Jurídicos */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Datos del Interesado</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {expediente.tipo_persona === "NATURAL" ? (
-                <>
-                  <div>
-                    <p className="text-sm text-gray-600">Nombre Completo</p>
-                    <p className="font-medium">
-                      {expediente.nombres} {expediente.apellidos}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600">
-                      Tipo/Número de Documento
-                    </p>
-                    <p className="font-medium">
-                      {expediente.tipo_documento} -{" "}
-                      {expediente.numero_documento}
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <p className="text-sm text-gray-600">Razón Social</p>
-                    <p className="font-medium">
-                      {expediente.razon_social || "-"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600">RUC</p>
-                    <p className="font-medium">{expediente.ruc || "-"}</p>
-                  </div>
-                </>
-              )}
+              {/* Sección de Contacto Compacta */}
+              <div className="md:col-span-2 flex flex-col md:flex-row gap-4 pt-2">
+                <div className="flex items-center gap-2 bg-blue-50/50 p-2 rounded-md border border-blue-100 flex-1">
+                  <Mail className="w-4 h-4 text-blue-500" />
+                  <span className="text-sm text-blue-900">
+                    {expediente.correo}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 bg-green-50/50 p-2 rounded-md border border-green-100 flex-1">
+                  <Phone className="w-4 h-4 text-green-600" />
+                  <span className="text-sm text-green-900">
+                    {expediente.telefono}
+                  </span>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Información de Contacto */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Contacto y Domicilio</CardTitle>
+          {/* Tarjeta del Asunto (Detalle del Caso) */}
+          <Card className="shadow-sm border-l-4 border-l-primary">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base font-medium flex items-center gap-2">
+                <FileText className="w-4 h-4 text-muted-foreground" />
+                Asunto del Expediente
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
-                <Mail className="h-5 w-5 text-gray-600 mt-0.5" />
-                <div>
-                  <p className="text-sm text-gray-600">Email</p>
-                  <p className="font-medium">{expediente.correo || "-"}</p>
-                </div>
+            <CardContent>
+              <p className="text-sm leading-relaxed text-foreground/90 bg-muted/20 p-4 rounded-md border border-border">
+                {expediente.asunto}
+              </p>
+              <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {expediente.numero_folios}
+                </span>{" "}
+                folios registrados en total.
               </div>
-              <div className="flex items-start gap-3">
-                <Phone className="h-5 w-5 text-gray-600 mt-0.5" />
-                <div>
-                  <p className="text-sm text-gray-600">Teléfono</p>
-                  <p className="font-medium">{expediente.telefono || "-"}</p>
-                </div>
+            </CardContent>
+          </Card>
+
+          {/* DOCUMENTOS */}
+          <ExpedienteDocumentsSection
+            documento_principal={expediente.archivo_principal}
+            documentos_anexados={expediente.archivos_anexados}
+          />
+        </div>
+
+        {/* COLUMNA DERECHA (1/3): Metadata y Trazabilidad */}
+        <div className="space-y-6">
+          {/* Ubicación */}
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3 border-b bg-muted/30">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-orange-500" /> Ubicación
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Departamento</p>
+                <p className="text-sm font-medium">{expediente.departamento}</p>
               </div>
-              <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-gray-600 mt-0.5" />
-                <div>
-                  <p className="text-sm text-gray-600">Ubicación</p>
-                  <p className="font-medium">
-                    {expediente.departamento}, {expediente.provincia},{" "}
-                    {expediente.distrito}
+              <div>
+                <p className="text-xs text-muted-foreground">Provincia</p>
+                <p className="text-sm font-medium">{expediente.provincia}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Distrito</p>
+                <p className="text-sm font-medium">{expediente.distrito}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Trazabilidad (Timeline vertical simple) */}
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3 border-b bg-muted/30">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <Clock className="w-4 h-4 text-purple-500" /> Trazabilidad
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="space-y-6 relative pl-2">
+                {/* Línea vertical decorativa */}
+                <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-muted" />
+
+                {/* Item 1: Creación */}
+                <div className="relative pl-6">
+                  <div className="absolute left-0 top-1 w-4 h-4 rounded-full bg-background border-2 border-primary z-10" />
+                  <p className="text-xs font-semibold text-primary">Creado</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {formatDate(expediente.fecha_creacion as any)}
+                  </p>
+                  <div className="flex items-center gap-1 mt-1 text-xs text-foreground/80 bg-muted/50 w-fit px-2 py-0.5 rounded">
+                    <UserCircle className="w-3 h-3" />
+                    {expediente.creado_por.first_name}{" "}
+                    {expediente.creado_por.last_name}
+                  </div>
+                </div>
+
+                {/* Item 2: Actualización */}
+                <div className="relative pl-6">
+                  <div className="absolute left-0 top-1 w-4 h-4 rounded-full bg-background border-2 border-muted-foreground z-10" />
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Última actualización
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {formatDate(expediente.fecha_actualizacion as any)}
                   </p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
-
-        {/* Documents Section (Se mantiene igual) */}
-        <ExpedienteDocumentsSection
-          documento_principal={expediente.archivo_principal}
-          documentos_anexados={expediente.archivos_anexados}
-        />
-
-        {/* Metadata */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Información de Trazabilidad
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-sm text-gray-600">Creado por</p>
-                <p className="font-medium">
-                  {expediente.creado_por.first_name || "N/A"}{" "}
-                  {expediente.creado_por.last_name || ""}
-                </p>
-                <p className="text-xs text-gray-500">
-                  @{expediente.creado_por.username}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Fecha de Creación</p>
-                <p className="font-medium">
-                  {new Date(expediente.fecha_creacion).toLocaleDateString(
-                    "es-ES",
-                    {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    },
-                  )}
-                </p>
-              </div>
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Última Actualización</p>
-              <p className="font-medium">
-                {new Date(expediente.fecha_actualizacion).toLocaleDateString(
-                  "es-ES",
-                  {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  },
-                )}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

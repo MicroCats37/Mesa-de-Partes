@@ -1,17 +1,17 @@
 // src/lib/api.ts
 import axios, {
-  AxiosError,
-  AxiosRequestConfig,
-  InternalAxiosRequestConfig,
+  type AxiosError,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
 } from "axios";
-import { getCookie, setCookie, deleteCookie } from "cookies-next";
+import { deleteCookie, getCookie, setCookie } from "cookies-next";
 
 // Nombres de tus cookies
 const COOKIE_ACCESS = "jwt-token";
 const COOKIE_REFRESH = "jwt-refresh-token";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL  || "http://localhost:8000",
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000",
 });
 
 // --- REQUEST INTERCEPTOR ---
@@ -59,7 +59,7 @@ api.interceptors.response.use(
       try {
         // 2. Llamar al endpoint de refresh
         const { data } = await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL  || "http://localhost:8000"}/api/token/refresh/`,
+          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/token/refresh/`,
           { refresh: refreshToken },
         );
 

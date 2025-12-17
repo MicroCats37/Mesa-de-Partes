@@ -1,45 +1,29 @@
-// src/services/expedientes.ts
-
+// src/app/dashboard/expedientes/_hooks/useExpedientes.ts
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { z } from "zod";
+import { useApiCreate } from "@/hooks/useApiCreate";
+import { useApiDelete } from "@/hooks/useApiDelete";
 import { useApiQuery } from "@/hooks/useApiQuery";
-// 🚨 Nuevos hooks especializados para mutaciones:
-import { useApiCreate } from "@/hooks/useApiCreate"; // POST (URL estática)
-import { useApiUpdate } from "@/hooks/useApiUpdate"; // PUT/PATCH (URL dinámica)
-import { useApiDelete } from "@/hooks/useApiDelete"; // DELETE (URL dinámica)
-
-import { useQueryClient, QueryKey } from "@tanstack/react-query";
-// Ya no necesitamos 'useMutation' ni 'AxiosError' si los hooks genéricos los manejan
+import { useApiUpdate } from "@/hooks/useApiUpdate";
 
 import {
-  Expediente,
-  ExpedienteFormData,
+  type Expediente,
+  type ExpedienteFormData,
   ExpedienteSchema,
-  ExpedienteListResponse,
-  ExpedienteListResponseSchema,
 } from "@/validations/expedientes";
-import z from "zod";
 
-export interface PaginationParams {
-  page?: number;
-  limit?: number;
-  offset?: number;
-}
+// --- ESQUEMAS Y TIPOS ---
+export const EXPEDIENTES_QUERY_KEY = ["expedientes"] as const;
 
-export const buildUrlWithParams = (
-  baseUrl: string,
-  params: PaginationParams = {},
-) => {
-  const search = new URLSearchParams();
+/** * TIPO FLEXIBLE PARA QUERY PARAMS (Copiado del patrón de Solicitudes)
+ * Permite soportar búsqueda (?search=), filtros (?estado=) y paginación dinámicamente.
+ */
+export type ExpedienteQueryParams = Record<
+  string,
+  string | number | boolean | undefined
+>;
 
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      search.append(key, String(value));
-    }
-  });
-
-  return search.toString() ? `${baseUrl}?${search.toString()}` : baseUrl;
-};
-
-// --- Esquema y tipo para respuesta paginada ---
 const ExpedientePaginatedResponseSchema = z.object({
   count: z.number(),
   next: z.string().nullable(),
@@ -47,231 +31,131 @@ const ExpedientePaginatedResponseSchema = z.object({
   results: z.array(ExpedienteSchema),
 });
 
-type ExpedientePaginatedResponse = z.infer<
+export type ExpedientePaginatedResponse = z.infer<
   typeof ExpedientePaginatedResponseSchema
 >;
 
-// --- Clave de Caché ---
-export const EXPEDIENTES_QUERY_KEY: QueryKey = ["expedientes"];
-
-// Tipos auxiliares: Ya no es necesario exportarlos si solo se usan en los hooks,
-// pero los mantendremos para claridad.
-// type UpdateExpedienteVariables = { id: number; data: ExpedienteFormData };
-// 💡 El tipo UpdateExpedienteVariables ahora se define internamente en useApiUpdate
-
-// Función auxiliar para invalidar las listas después de una mutación
+// --- HELPER DE INVALIDACIÓN ---
 export const invalidateExpedientesList = (
   queryClient: ReturnType<typeof useQueryClient>,
 ) => {
   queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
 };
 
-// =================================================================
-// I. QUERIES (GET - USANDO useApiQuery)
-// =================================================================
-
-/**
- * Hook para obtener la lista completa de expedientes. (GET /api/expedientes/)
- */
-export const useFetchExpedientes = (params: PaginationParams = {}) => {
-  // useApiQuery se encarga del fetch, cacheo y validación Zod.
-  const url = buildUrlWithParams("/api/expedientes/", params);
-
-  return useApiQuery<ExpedienteListResponse>({
-    queryKey: [...EXPEDIENTES_QUERY_KEY, "all", params],
-    url,
-    schema: ExpedienteListResponseSchema,
-    queryOptions: {
-      staleTime: Infinity,
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
+const useExpedienteInvalidator = () => {
+  const queryClient = useQueryClient();
+  return () => {
+    invalidateExpedientesList(queryClient);
+  };
 };
 
-/**
- * Hook para obtener expedientes con paginación (GET /api/expedientes/)
- */
-export const useFetchExpedientesPaginated = (params?: PaginationParams) => {
-  return useApiQuery<ExpedientePaginatedResponse>({
-    queryKey: [
-      ...EXPEDIENTES_QUERY_KEY,
-      "paginated",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    url: buildUrlWithParams("/api/expedientes/", params),
+// =================================================================
+// I. HOOKS DE CONSULTA (QUERIES) - AHORA CON PARAMS FLEXIBLES
+// =================================================================
+
+/** Obtiene expedientes con filtros dinámicos (search, page, etc) */
+export const useFetchExpedientes = (params?: ExpedienteQueryParams) => {
+  return useApiQuery({
+    queryKey: [...EXPEDIENTES_QUERY_KEY, "list", params],
+    url: "/api/expedientes/",
+    params: params as Record<string, unknown> | undefined,
     schema: ExpedientePaginatedResponseSchema,
     queryOptions: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchOnWindowFocus: false,
+      staleTime: 1000 * 60 * 5,
+      placeholderData: (previousData) => previousData, // Evita parpadeos en búsquedas
     },
   });
 };
 
-export const useFetchExpedientesForId = (id: string) => {
-  // useApiQuery se encarga del fetch, cacheo y validación Zod.
-  const url = `/api/expedientes/${id}`;
+/** Expedientes creados por el usuario con filtros */
+export const useFetchExpedientesCreados = (params?: ExpedienteQueryParams) => {
+  return useApiQuery({
+    queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas", params],
+    url: "/api/expedientes/creadas/",
+    params: params as Record<string, unknown> | undefined,
+    schema: ExpedientePaginatedResponseSchema,
+    queryOptions: { placeholderData: (previousData) => previousData },
+  });
+};
 
-  return useApiQuery<Expediente>({
-    queryKey: [...EXPEDIENTES_QUERY_KEY, id],
-    url,
+/** Expedientes sin solicitud vinculada con filtros */
+export const useFetchExpedientesSinSolicitud = (
+  params?: ExpedienteQueryParams,
+) => {
+  return useApiQuery({
+    queryKey: [...EXPEDIENTES_QUERY_KEY, "sin-solicitud", params],
+    url: "/api/expedientes/creadas-sin-solicitud/",
+    params: params as Record<string, unknown> | undefined,
+    schema: ExpedientePaginatedResponseSchema,
+    queryOptions: { placeholderData: (previousData) => previousData },
+  });
+};
+
+/** Obtiene un expediente por su ID */
+export const useFetchExpedienteById = (id: string | number) => {
+  return useApiQuery({
+    queryKey: [...EXPEDIENTES_QUERY_KEY, "detail", id],
+    url: `/api/expedientes/${id}/`,
     schema: ExpedienteSchema,
     queryOptions: {
-      staleTime: Infinity,
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-/**
- * Hook para obtener la lista de expedientes creados por el usuario. (GET /api/expedientes/creadas/)
- */
-export const useFetchExpedientesCreados = (params: PaginationParams = {}) => {
-  // useApiQuery se encarga del fetch, cacheo y validación Zod.
-  const url = buildUrlWithParams("/api/expedientes/creadas/", params);
-
-  return useApiQuery<ExpedienteListResponse>({
-    queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas", params],
-    url,
-    schema: ExpedienteListResponseSchema,
-    queryOptions: {
-      staleTime: Infinity, // 5 min
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-/**
- * Hook para obtener expedientes creados por el usuario con paginación
- */
-export const useFetchExpedientesCreadosPaginated = (
-  params?: PaginationParams,
-) => {
-  return useApiQuery<ExpedientePaginatedResponse>({
-    queryKey: [
-      ...EXPEDIENTES_QUERY_KEY,
-      "creadas",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    url: buildUrlWithParams("/api/expedientes/creadas/", params),
-    schema: ExpedientePaginatedResponseSchema,
-    queryOptions: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchOnWindowFocus: false,
-    },
-  });
-};
-
-export const useFetchExpedientesCreadosSinSolicitud = (
-  params: PaginationParams = {},
-) => {
-  // useApiQuery se encarga del fetch, cacheo y validación Zod.
-  const url = buildUrlWithParams(
-    "api/expedientes/creadas-sin-solicitud",
-    params,
-  );
-
-  return useApiQuery<ExpedienteListResponse>({
-    queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas-sin-solicitud", params],
-    url,
-    schema: ExpedienteListResponseSchema,
-    queryOptions: {
-      staleTime: 1000, // 5 min
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
-  });
-};
-
-/**
- * Hook para obtener expedientes creados sin solicitud con paginación
- */
-export const useFetchExpedientesCreadosSinSolicitudPaginated = (
-  params?: PaginationParams,
-) => {
-  return useApiQuery<ExpedientePaginatedResponse>({
-    queryKey: [
-      ...EXPEDIENTES_QUERY_KEY,
-      "creadas-sin-solicitud",
-      params?.offset ?? 0,
-      params?.limit ?? 10,
-    ],
-    url: buildUrlWithParams("/api/expedientes/creadas-sin-solicitud/", params),
-    schema: ExpedientePaginatedResponseSchema,
-    queryOptions: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchOnWindowFocus: false,
+      staleTime: 1000 * 60 * 30,
+      enabled: !!id,
     },
   });
 };
 
 // =================================================================
-// II. MUTATIONS (POST/PUT/DELETE - USANDO HOOKS ESPECIALIZADOS)
+// II. HOOKS DE ACCIÓN (MUTATIONS)
 // =================================================================
 
-/**
- * Hook para CREAR (POST) un nuevo expediente.
- * 💡 Usa useApiCreate.
- */
 export const useCreateExpediente = () => {
-  const queryClient = useQueryClient();
-
-  // useApiCreate se encarga del POST, buildPayload, y validación Zod de respuesta.
+  const invalidate = useExpedienteInvalidator();
   return useApiCreate<Expediente, ExpedienteFormData>({
-    url: "/api/expedientes/", // URL estática
-    schema: ExpedienteSchema, // Esquema para validar la respuesta del servidor
-
+    url: "/api/expedientes/",
+    schema: ExpedienteSchema,
     options: {
       onSuccess: () => {
-        invalidateExpedientesList(queryClient);
+        toast.success("Expediente creado correctamente");
+        invalidate();
       },
+      onError: (error: Error) => toast.error(error.message),
     },
   });
 };
 
-/**
- * Hook para ACTUALIZAR (PUT) un expediente existente.
- * 💡 Usa useApiUpdate.
- */
 export const useUpdateExpediente = () => {
   const queryClient = useQueryClient();
+  const invalidate = useExpedienteInvalidator();
 
-  // useApiUpdate se encarga de construir la URL dinámica, buildPayload, y Zod.
-  return useApiUpdate<Expediente, ExpedienteFormData>({
-    baseUrl: "/api/expedientes", // Solo la URL base
-    method: "PATCH", // Especificamos el método HTTP
+  return useApiUpdate<Expediente, FormData | ExpedienteFormData>({
+    baseUrl: "/api/expedientes",
+    method: "PATCH",
     schema: ExpedienteSchema,
-
     options: {
       onSuccess: (data, variables) => {
-        invalidateExpedientesList(queryClient);
-        // Invalidación de la query específica por ID
-        queryClient.invalidateQueries({
-          queryKey: ["expediente", variables.id],
-        });
+        toast.success("Expediente actualizado correctamente");
+        invalidate();
+        // Actualización optimista del cache de detalle
+        queryClient.setQueryData(
+          [...EXPEDIENTES_QUERY_KEY, "detail", (variables as any).id],
+          data,
+        );
       },
+      onError: (error: Error) => toast.error(error.message),
     },
   });
 };
 
-/**
- * Hook para ELIMINAR (DELETE) un expediente por ID.
- * 💡 Usa useApiDelete.
- */
 export const useDeleteExpediente = () => {
-  const queryClient = useQueryClient();
-
-  // useApiDelete se encarga de la URL dinámica y la petición DELETE.
-  return useApiDelete<void>({
-    baseUrl: "/api/expedientes", // Solo la URL base
+  const invalidate = useExpedienteInvalidator();
+  return useApiDelete({
+    baseUrl: "/api/expedientes",
     options: {
       onSuccess: () => {
-        invalidateExpedientesList(queryClient);
+        toast.success("Expediente eliminado");
+        invalidate();
       },
+      onError: (error: Error) => toast.error(error.message),
     },
   });
 };

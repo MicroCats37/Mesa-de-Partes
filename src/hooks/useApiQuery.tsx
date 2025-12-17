@@ -1,12 +1,20 @@
-import { useQuery, UseQueryOptions, QueryKey } from "@tanstack/react-query";
-import { z, ZodType } from "zod"; // <--- 1. Importamos ZodType
-import { AxiosError } from "axios";
+// src/hooks/useApiQuery.tsx
+import {
+  type QueryKey,
+  type UseQueryOptions,
+  useQuery,
+} from "@tanstack/react-query";
+import type { AxiosError } from "axios";
+import type { ZodType } from "zod";
 import api from "@/lib/api/config";
+import { handleApiError } from "@/lib/api/error-handler";
+
+// Tu nuevo helper
 
 interface UseApiQueryProps<T> {
   queryKey: QueryKey;
   url: string | null;
-  schema: ZodType<T>; // <--- 2. Usamos ZodType<T> aquí
+  schema: ZodType<T>;
   params?: Record<string, unknown>;
   queryOptions?: Omit<UseQueryOptions<T, AxiosError>, "queryKey" | "queryFn">;
 }
@@ -18,10 +26,8 @@ export function useApiQuery<T>({
   params,
   queryOptions,
 }: UseApiQueryProps<T>) {
-  // Lógica: Si url es null o enabled es false, no fetch.
   const isEnabled = !!url && queryOptions?.enabled !== false;
 
-  // Agregamos params a la key automáticamente
   const finalQueryKey = params
     ? [...(Array.isArray(queryKey) ? queryKey : [queryKey]), params]
     : queryKey;
@@ -31,9 +37,14 @@ export function useApiQuery<T>({
     queryFn: async () => {
       if (!url) throw new Error("URL is required");
 
-      const { data } = await api.get(url, { params });
-      console.log(data);
-      return schema.parse(data);
+      try {
+        const { data } = await api.get(url, { params }); // Log de la respuesta de la API
+        return schema.parse(data);
+      } catch (error) {
+        // Transformamos el error de DRF a un string legible
+        const cleanMessage = handleApiError(error);
+        throw new Error(cleanMessage);
+      }
     },
     enabled: isEnabled,
     ...queryOptions,

@@ -1,13 +1,13 @@
 // app/providers.tsx
 "use client";
 
-import { PropsWithChildren, useState } from "react";
 import {
+  type DehydratedState, // Importamos el tipo clave
+  HydrationBoundary,
   QueryClient,
   QueryClientProvider,
-  HydrationBoundary,
-  DehydratedState, // Importamos el tipo clave
 } from "@tanstack/react-query";
+import { type PropsWithChildren, useState } from "react";
 
 // 1. Definición de la Interfaz (Props)
 interface ProvidersProps extends PropsWithChildren {

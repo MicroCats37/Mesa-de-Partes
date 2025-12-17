@@ -1,34 +1,35 @@
 "use client";
 
-import type React from "react";
-
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import {
-  User,
-  Eye,
-  Edit,
-  MapPin,
-  FileText,
-  Calendar,
-  Clock,
-  Building2,
-  Send,
-  Phone,
-  Mail,
-  Briefcase,
-  Files,
-  Hash,
-  ExternalLink,
-} from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import type { Expediente } from "@/validations/expedientes";
-import { CreateSolicitudModal } from "./CreateSolicitudModal";
+import {
+  Briefcase,
+  Building2,
+  Calendar,
+  Clock,
+  Edit,
+  ExternalLink,
+  Eye,
+  Files,
+  FileText,
+  Hash,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  User,
+} from "lucide-react";
+import type React from "react";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { LoginUserData } from "@/schemas/auth";
+import type { Expediente } from "@/validations/expedientes";
+import { CreateSolicitudModal } from "./modal/ModalCrearSolicitud";
 
 interface ExpedienteCardProps {
+  user: LoginUserData;
   expediente: Expediente;
   onView: (expediente: Expediente) => void;
   onEdit: (expediente: Expediente) => void;
@@ -63,7 +64,7 @@ function getStatusBadgeVariant(status: string) {
   switch (status) {
     case "EN_REVISION":
       return "bg-amber-100 text-amber-800 border-amber-300";
-    case "PENDIENTE":
+    case "EN_GESTION_MP":
       return "bg-red-100 text-red-800 border-red-300";
     case "COMPLETADA":
       return "bg-emerald-100 text-emerald-800 border-emerald-300";
@@ -83,6 +84,7 @@ function formatStatusText(text: string) {
 }
 
 export function ExpedienteCard({
+  user,
   expediente,
   onView,
   onEdit,
@@ -101,15 +103,15 @@ export function ExpedienteCard({
   const canEdit =
     currentUserId === expediente.creado_por.id && !expediente.solicitud;
 
-  const [solicitudModalisOpen, useSolicitudModalisOpen] = useState(false)
+  const [solicitudModalisOpen, useSolicitudModalisOpen] = useState(false);
 
   const HandleOpenModalSolicitud = () => {
-    useSolicitudModalisOpen(true)
-  }
+    useSolicitudModalisOpen(true);
+  };
 
   const HandleCloseModalSolicitud = () => {
-    useSolicitudModalisOpen(false)
-  }
+    useSolicitudModalisOpen(false);
+  };
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col border">
@@ -249,10 +251,11 @@ export function ExpedienteCard({
               <div>
                 <p className="text-muted-foreground">Fecha Límite:</p>
                 <p
-                  className={`font-medium ${new Date(expediente.solicitud.fecha_limite) < new Date()
-                    ? "text-destructive"
-                    : "text-emerald-600"
-                    }`}
+                  className={`font-medium ${
+                    new Date(expediente.solicitud.fecha_limite) < new Date()
+                      ? "text-destructive"
+                      : "text-emerald-600"
+                  }`}
                 >
                   {format(
                     new Date(expediente.solicitud.fecha_limite),
@@ -334,13 +337,24 @@ export function ExpedienteCard({
             Con Solicitud
           </Badge>
         ) : (
-          <>
-            <Button onClick={HandleOpenModalSolicitud} size="sm" className="bg-emerald-600 hover:bg-emerald-700">
-              Crear Solicitud
-            </Button>
-            <CreateSolicitudModal isOpen={solicitudModalisOpen} expediente={expediente} onClose={HandleCloseModalSolicitud}></CreateSolicitudModal>
-          </>
+          expediente.creado_por.id === user.user_id && (
+            <>
+              <Button
+                onClick={HandleOpenModalSolicitud}
+                size="sm"
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                Crear Solicitud
+              </Button>
 
+              <CreateSolicitudModal
+                user={user}
+                isOpen={solicitudModalisOpen}
+                expediente={expediente}
+                onClose={HandleCloseModalSolicitud}
+              ></CreateSolicitudModal>
+            </>
+          )
         )}
       </div>
     </Card>

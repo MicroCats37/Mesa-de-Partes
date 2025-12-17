@@ -1,6 +1,6 @@
 import { useApiQuery } from "@/hooks/useApiQuery";
 import {
-  PerfilUsuarioListResponse,
+  type PerfilUsuarioListResponse,
   PerfilUsuarioListResponseSchema,
 } from "@/schemas/auth";
 

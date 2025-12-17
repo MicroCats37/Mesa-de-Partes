@@ -1,10 +1,25 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  File,
+  FileText,
+  Hash,
+  Loader2,
+  Mail,
+  MapPin,
+  Paperclip,
+  Phone,
+  Plus,
+  Trash2,
+  Upload,
+  User,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -13,6 +28,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -21,34 +37,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TIPOS_DOCUMENTO, TIPOS_PERSONA } from "@/lib/data/documento";
 import {
-  Loader2,
-  FileText,
-  Plus,
-  Trash2,
-  Upload,
-  User,
-  MapPin,
-  File,
-  Paperclip,
-  Phone,
-  Mail,
-  Hash,
-} from "lucide-react";
-import { toast } from "sonner";
+  getDepartamentos,
+  getDistritos,
+  getProvincias,
+} from "@/lib/data/ubigeo";
 import {
   type Expediente,
   type ExpedienteFormData,
   ExpedienteFormDataSchema,
   type ExpedienteFormValues,
 } from "@/validations/expedientes";
-import {
-  getDepartamentos,
-  getDistritos,
-  getProvincias,
-} from "@/lib/data/ubigeo";
-import { TIPOS_DOCUMENTO, TIPOS_PERSONA } from "@/lib/data/documento";
 
 interface ExpedienteFormProps {
   expediente: Expediente | null;
@@ -220,11 +220,6 @@ export default function ExpedienteForm({
       });
 
       await onSave(formData as unknown as ExpedienteFormValues);
-      toast.success(
-        expediente
-          ? "Expediente actualizado correctamente"
-          : "Expediente creado correctamente",
-      );
     } catch (error) {
       console.error("Error in onSubmit:", error);
       const errorMessage =
@@ -674,7 +669,7 @@ export default function ExpedienteForm({
               render={({ field: { value, onChange, ...field } }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Archivo Principal (PDF){" "}
+                    Archivo Principal{" "}
                     {!expediente && <span className="text-destructive">*</span>}
                   </FormLabel>
                   <FormControl>
@@ -683,7 +678,6 @@ export default function ExpedienteForm({
                         <Input
                           {...field}
                           type="file"
-                          accept=".pdf"
                           className="h-11 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
@@ -760,16 +754,17 @@ export default function ExpedienteForm({
                           }) => (
                             <FormItem>
                               <FormLabel className="text-xs font-medium">
-                                Archivo PDF *
+                                Archivo
                               </FormLabel>
                               <FormControl>
                                 <Input
                                   {...fieldProps}
                                   type="file"
-                                  accept=".pdf"
-                                  className="h-9 text-sm file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-medium file:bg-secondary file:text-secondary-foreground"
+                                  // CORRECCIÓN AQUÍ: cambié 'bg-b' por 'bg-background' y agregué 'cursor-pointer'
+                                  className="h-11 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
                                   onChange={(e) => {
                                     const file = e.target.files?.[0];
+                                    // Importante: No pasamos 'value' al input file por seguridad del navegador, solo el onChange
                                     onChange(file);
                                   }}
                                 />

@@ -1,7 +1,7 @@
 "use server";
 
-import { LoginResponseUserSchema, LoginUserData } from "@/schemas/auth";
 import { cookies } from "next/headers";
+import { LoginResponseUserSchema, type LoginUserData } from "@/schemas/auth";
 
 // Cookies
 export async function getAuthToken(): Promise<string | undefined> {
@@ -44,7 +44,7 @@ export async function setAuthCookie(
   // Cookie para access token (corta duración)
   cookieStore.set("jwt-token", accessToken, {
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
+    secure: false,
     maxAge: 60 * 60 * 5, // 5 minutos
     path: "/",
     sameSite: "lax",
@@ -53,7 +53,7 @@ export async function setAuthCookie(
   // Cookie para refresh token (larga duración)
   cookieStore.set("jwt-refresh-token", refreshToken, {
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
+    secure: false,
     maxAge: 60 * 60 * 24 * 7, // 1 semana
     path: "/",
     sameSite: "lax",
@@ -61,7 +61,7 @@ export async function setAuthCookie(
 
   cookieStore.set("user-login", JSON.stringify(userLogin), {
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
+    secure: false,
     maxAge: 60 * 60 * 24 * 7, // 1 semana
     path: "/",
     sameSite: "lax",
@@ -72,7 +72,7 @@ export async function setRefreshCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set("jwt-refresh-token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: false,
     maxAge: 60 * 60 * 24 * 30,
     path: "/",
     sameSite: "lax",

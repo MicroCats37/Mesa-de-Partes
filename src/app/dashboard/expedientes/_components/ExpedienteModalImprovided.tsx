@@ -1,17 +1,18 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -21,6 +22,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -29,16 +31,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
-
+import { TIPOS_DOCUMENTO, TIPOS_PERSONA } from "@/lib/data/documento";
 import {
   getDepartamentos,
   getDistritos,
   getProvincias,
 } from "@/lib/data/ubigeo";
-import { TIPOS_DOCUMENTO, TIPOS_PERSONA } from "@/lib/data/documento";
-import { Expediente, ExpedienteFormData } from "@/validations/expedientes";
+import type { Expediente, ExpedienteFormData } from "@/validations/expedientes";
 import { FileUploadSection } from "./FileUploadSection";
 
 const formSchema = z

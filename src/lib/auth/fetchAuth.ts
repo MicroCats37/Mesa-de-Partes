@@ -2,10 +2,10 @@
 "use server";
 
 import {
+  deleteAllAuthCookies,
   getAuthToken,
   getRefreshToken,
   setAuthCookie,
-  deleteAllAuthCookies,
 } from "./utils";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";

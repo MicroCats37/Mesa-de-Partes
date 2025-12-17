@@ -1,13 +1,13 @@
 // src/hooks/useApiUpdate.ts
 
-import { buildPayload } from "@/lib/api-helper/payloadBuilder";
+import { type UseMutationOptions, useMutation } from "@tanstack/react-query";
+import type { AxiosError, AxiosRequestConfig } from "axios";
+import type { ZodType } from "zod";
 import api from "@/lib/api/config";
-import { useMutation, UseMutationOptions } from "@tanstack/react-query";
-import { AxiosError, AxiosRequestConfig } from "axios";
-import { ZodType } from "zod";
+import { handleApiError } from "@/lib/api/error-handler";
+import { buildPayload } from "@/lib/api-helper/payloadBuilder";
 
-// Tipos auxiliares que el hook recibirá para cualquier recurso
-type UpdateVariables<TData> = { id: number | string; data: TData };
+type UpdateVariables<TPayload> = { id: number | string; data: TPayload };
 
 export function useApiUpdate<TData = unknown, TPayload = unknown>({
   baseUrl,
@@ -25,31 +25,29 @@ export function useApiUpdate<TData = unknown, TPayload = unknown>({
 }) {
   return useMutation<TData, AxiosError, UpdateVariables<TPayload>>({
     mutationFn: async ({ id, data }) => {
-      console.log("Datos recibidos:", data);
-      console.log("ID:", id);
+      try {
+        const payload = buildPayload(data, method);
+        const config: AxiosRequestConfig = {};
 
-      const payload = buildPayload(data, method);
+        if (payload instanceof FormData) {
+          config.headers = {
+            ...config.headers,
+            "Content-Type": "multipart/form-data",
+          };
+        }
 
-      const config: AxiosRequestConfig = {};
+        const { data: responseData } = await api.request({
+          url: `${baseUrl}/${id}/`,
+          method: method,
+          data: payload,
+          headers: config.headers,
+        });
 
-      if (payload instanceof FormData) {
-        config.headers = {
-          ...config.headers,
-          "Content-Type": "multipart/form-data",
-        };
+        return schema ? schema.parse(responseData) : (responseData as TData);
+      } catch (error) {
+        // Captura errores de validación de Django (DRF)
+        throw new Error(handleApiError(error));
       }
-
-      const { data: responseData } = await api.request({
-        url: `${baseUrl}/${id}/`,
-        method: method,
-        data: payload,
-        headers: config.headers, // ✅ Asegurar que los headers se envíen
-      });
-
-      if (schema) {
-        return schema.parse(responseData);
-      }
-      return responseData as TData;
     },
     ...options,
   });

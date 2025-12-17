@@ -27,7 +27,7 @@ export const expedienteValidations = {
     if (numero.length < 3) {
       return "El número de documento debe tener al menos 3 caracteres";
     }
-    if (!numero.match(/^[A-Za-z0-9\-_/\.]+$/)) {
+    if (!numero.match(/^[A-Za-z0-9\-_/.]+$/)) {
       return "Solo se permiten letras, números y - _ / . en este campo";
     }
     return null;
@@ -54,9 +54,6 @@ export const expedienteValidations = {
       const maxSize = 10 * 1024 * 1024; // 10MB
       if (file.size > maxSize) {
         return "El archivo no debe exceder 10MB";
-      }
-      if (file.type !== "application/pdf") {
-        return "Solo se aceptan archivos PDF";
       }
     }
     console.log("archivo_principal validation passed for file:", file);

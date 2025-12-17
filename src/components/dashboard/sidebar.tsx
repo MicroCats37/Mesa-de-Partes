@@ -1,19 +1,21 @@
 "use client";
 
 import {
+  ChevronRight,
   FileText,
+  HelpCircle,
+  Home,
   Inbox,
   LogOut,
-  ChevronRight,
-  Home,
   Settings,
-  HelpCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { useMemo } from "react"; // IMPORTANTE: Importar useMemo
+import { logoutAction } from "@/actions/auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -21,58 +23,53 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { LoginUserData } from "@/schemas/auth";
+import type { LoginUserData } from "@/schemas/auth";
 import { useAppStore } from "@/store/authStorage";
-import { logoutAction } from "@/actions/auth";
 
 interface SidebarProps {
   open: boolean;
   onToggle: (open: boolean) => void;
   user: LoginUserData;
+  solicitudesCount?: number; // NUEVA PROP: Recibe el conteo
 }
 
-const menuItems = [
-  { name: "Inicio", href: "/dashboard", icon: Home },
-  {
-    name: "Solicitudes",
-    href: "/dashboard/solicitudes",
-    icon: Inbox,
-    badge: "5",
-  },
-  { name: "Expedientes", href: "/dashboard/expedientes", icon: FileText },
-];
-
+// Estos items estáticos pueden estar fuera si no dependen de props
 const bottomMenuItems = [
   { name: "Configuración", href: "/dashboard/configuracion", icon: Settings },
   { name: "Ayuda", href: "/dashboard/ayuda", icon: HelpCircle },
 ];
 
-export function Sidebar({ open, onToggle, user }: SidebarProps) {
+export function Sidebar({
+  open,
+  onToggle,
+  user,
+  solicitudesCount = 0,
+}: SidebarProps) {
   const pathname = usePathname();
 
   const me_clearDetails = useAppStore((state) => state.me_clearDetails);
   const auth_clearSession = useAppStore((state) => state.auth_clearSession);
 
-  const menuItems = [
-    {
-      name: "Solicitudes",
-      href: "/dashboard/solicitudes",
-      icon: Inbox,
-      badge: "5",
-    },
-    { name: "Expedientes", href: "/dashboard/expedientes", icon: FileText },
-  ];
+  // USAMOS USEMEMO: Para reconstruir el menú si cambia el contador
+  const menuItems = useMemo(
+    () => [
+      { name: "Inicio", href: "/dashboard", icon: Home },
+      {
+        name: "Solicitudes",
+        href: "/dashboard/solicitudes",
+        icon: Inbox,
+        // Si el count es mayor a 0, lo mostramos como string, si no undefined
+        badge: solicitudesCount > 0 ? solicitudesCount.toString() : undefined,
+      },
+      { name: "Expedientes", href: "/dashboard/expedientes", icon: FileText },
+    ],
+    [solicitudesCount],
+  ); // Dependencia: recalcular si cambia solicitudesCount
 
-  // 5. Handler de Logout
   const handleLogout = async () => {
-    // Primero, limpia cualquier estado residual del cliente (Zustand)
     auth_clearSession();
     me_clearDetails();
-
-    // Luego, llama a la Server Action. Esta acción eliminará la cookie
-    // y forzará la redirección de toda la aplicación.
     await logoutAction();
-    // Ya no necesitas router.push, la Server Action lo maneja.
   };
 
   const getInitials = (name: string | null, username: string) => {
@@ -102,7 +99,10 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
 
   return (
     <TooltipProvider delayDuration={0}>
-      {/* Mobile overlay */}
+      {/* ... (El resto de tu renderizado del Mobile overlay y Header del sidebar sigue igual) ... */}
+
+      {/* MANTÉN EL RENDERIZADO IGUAL HASTA EL <nav> */}
+
       {open && (
         <div
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
@@ -117,9 +117,11 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Header con Logo CIP */}
+        {/* LOGO Y DATOS DE USUARIO (IGUAL QUE ANTES) ... */}
         <div className="p-5 border-b border-sidebar-border">
+          {/* ... código existente ... */}
           <div className="flex items-center gap-3">
+            {/* ... logo ... */}
             <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center ring-2 ring-amber-500/50 shadow-lg">
               <img
                 src="/images/logo.png"
@@ -138,9 +140,11 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
           </div>
         </div>
 
-        {/* User Card */}
+        {/* User Card (IGUAL QUE ANTES) ... */}
         <div className="p-4">
+          {/* ... código existente del user card ... */}
           <div className="p-4 bg-sidebar-accent rounded-xl border border-sidebar-border">
+            {/* ... avatar y nombre ... */}
             <div className="flex items-center gap-3 mb-3">
               <Avatar className="h-11 w-11 ring-2 ring-primary/50">
                 <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-sm">
@@ -156,7 +160,7 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
                 </p>
               </div>
             </div>
-
+            {/* ... rol ... */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-sidebar-foreground/50 uppercase tracking-wider">
@@ -209,6 +213,7 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
                       <span className="font-medium text-sm">{item.name}</span>
                     </div>
                     <div className="flex items-center gap-2">
+                      {/* AQUÍ SE RENDERIZA EL BADGE DINÁMICO */}
                       {item.badge && (
                         <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-400 text-xs px-2 py-0.5">
                           {item.badge}
@@ -226,12 +231,11 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
           })}
         </nav>
 
-        {/* Bottom Section */}
+        {/* Bottom Section (IGUAL QUE ANTES) */}
         <div className="p-3 border-t border-sidebar-border space-y-1">
           {bottomMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
-
             return (
               <Link
                 key={item.href}
@@ -248,7 +252,6 @@ export function Sidebar({ open, onToggle, user }: SidebarProps) {
               </Link>
             );
           })}
-
           <Button
             onClick={handleLogout}
             variant="ghost"

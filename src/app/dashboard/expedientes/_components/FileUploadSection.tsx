@@ -1,18 +1,18 @@
 "use client";
 
+import { FileText, Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import type { UseFormSetValue, UseFormWatch } from "react-hook-form";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import {
+  FormControl,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
-import { Badge } from "@/components/ui/badge";
-import { FileText, X, Upload, Plus } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 interface FileInfo {
@@ -41,7 +41,7 @@ export function FileUploadSection({
   const archivosAnexados = watch("archivos_anexados") || [];
 
   const handlePrincipalFileChange = (file: File | null) => {
-    if (file && file.type === "application/pdf") {
+    if (file) {
       setValue("archivo_principal", file);
     }
   };
@@ -72,14 +72,13 @@ export function FileUploadSection({
       {/* Archivo Principal */}
       <FormItem>
         <FormLabel>
-          Archivo Principal (PDF) <span className="text-red-500">*</span>
+          Archivo Principal<span className="text-red-500">*</span>
         </FormLabel>
         <FormControl>
           <div className="space-y-3">
             <div className="relative">
               <Input
                 type="file"
-                accept=".pdf"
                 onChange={(e) =>
                   handlePrincipalFileChange(e.target.files?.[0] || null)
                 }
@@ -138,12 +137,9 @@ export function FileUploadSection({
         {showAnexoForm && (
           <Card className="p-4 space-y-3 mb-4 bg-amber-50 border-amber-200">
             <div>
-              <label className="text-sm font-medium mb-2 block">
-                Archivo (PDF)
-              </label>
+              <label className="text-sm font-medium mb-2 block">Archivo</label>
               <Input
                 type="file"
-                accept=".pdf"
                 onChange={(e) =>
                   setAnexoForm({
                     ...anexoForm,
@@ -200,7 +196,7 @@ export function FileUploadSection({
                 key={index}
                 className="flex items-start gap-3 p-3 bg-gray-50 border border-gray-200 rounded-md"
               >
-                <FileText className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                <FileText className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-gray-700 truncate">
                     {anexo.archivo_anexo?.name || "Anexo"}

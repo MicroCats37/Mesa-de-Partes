@@ -1,12 +1,12 @@
 "use client";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
 
 interface PdfModalProps {
   isOpen: boolean;
