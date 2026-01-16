@@ -18,4 +18,5 @@ export const TIPOS_DOCUMENTO = [
 export const TIPOS_PERSONA = [
   { value: "NATURAL", label: "Natural" },
   { value: "JURIDICA", label: "Jurídica" },
+  { value: "COLEGIADO", label: "Colegiado" },
 ] as const;

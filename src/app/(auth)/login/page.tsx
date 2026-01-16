@@ -1,7 +1,8 @@
 "use client";
-import { LoginForm } from "@/components/auth/loginform";
+
 import Image from "next/image";
 import logoImg from "@/public/images/logo.png";
+import { LoginForm } from "./components/LoginForm";
 export default function LoginPage() {
   return (
     <div className="flex items-center justify-center min-h-screen p-4">

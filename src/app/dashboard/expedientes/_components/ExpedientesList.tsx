@@ -24,7 +24,8 @@ interface ExpedientesListProps {
   isLoading: boolean;
 
   // Modificado: Ahora solo comunicamos la intención de editar al padre
-  onEdit: (expediente: Expediente) => void;
+  onEditExpediente: (expediente: Expediente) => void;
+  onEditSolicitud: (expediente: Expediente) => void;
 
   currentPage: number;
   totalPages: number;
@@ -35,7 +36,8 @@ export default function ExpedientesList({
   user,
   expedientes,
   isLoading,
-  onEdit, // Nueva prop
+  onEditExpediente, // Nueva prop
+  onEditSolicitud,
   currentPage,
   totalPages,
   onPageChange,
@@ -94,7 +96,8 @@ export default function ExpedientesList({
               key={exp.id}
               expediente={exp}
               onView={handleView}
-              onEdit={onEdit} // Pasamos la función del padre directamente
+              onEditSolicitud={onEditSolicitud}
+              onEditExpediente={onEditExpediente} // Pasamos la función del padre directamente
             />
           ))}
         </div>
@@ -157,7 +160,6 @@ export default function ExpedientesList({
           </PaginationContent>
         </Pagination>
       )}
-
       <ExpedienteViewModal
         isOpen={showViewModal}
         expediente={selectedExpedienteForView}

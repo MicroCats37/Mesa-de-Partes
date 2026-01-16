@@ -9,10 +9,12 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useApiUpdate } from "@/hooks/useApiUpdate";
 
 import {
-  type Solicitud,
-  type SolicitudCreate,
-  SolicitudSchema,
-  type SolicitudUpdate,
+  type SolicitudCard,
+
+  SolicitudFormData,
+
+  SolicitudCardSchema,
+
 } from "@/validations/solicitudes";
 
 import {
@@ -25,7 +27,7 @@ const SolicitudPaginatedResponseSchema = z.object({
   count: z.number(),
   next: z.string().nullable(),
   previous: z.string().nullable(),
-  results: z.array(SolicitudSchema),
+  results: z.array(SolicitudCardSchema),
 });
 
 export type SolicitudPaginatedResponse = z.infer<
@@ -66,7 +68,7 @@ export const useFetchSolicitudes = (params?: SolicitudQueryParams) => {
     // La inclusión de params en la queryKey permite que React Query
     // detecte cambios en la URL y haga refetch automáticamente.
     queryKey: [...SOLICITUDES_QUERY_KEY, "list", params],
-    url: "/api/solicitudes/",
+    url: "/api/solicitudes/?view=card",
     params: params as Record<string, unknown> | undefined,
     schema: SolicitudPaginatedResponseSchema,
     queryOptions: {
@@ -92,7 +94,7 @@ export const useFetchSolicitudById = (
     url: id ? `/api/solicitudes/${id}/` : null,
 
     // 3. Schema para validar un SOLO objeto solicitud (no paginado)
-    schema: SolicitudSchema,
+    schema: SolicitudCardSchema,
 
     // 4. Opciones de React Query
     queryOptions: {
@@ -115,7 +117,7 @@ export const useFetchSolicitudById = (
 export const useFetchSolicitudesAsignadas = (params?: SolicitudQueryParams) => {
   return useApiQuery({
     queryKey: [...SOLICITUDES_QUERY_KEY, "asignadas", params],
-    url: "/api/solicitudes/asignadas/",
+    url: "/api/solicitudes/asignadas/?view=card",
     params: params as Record<string, unknown> | undefined,
     schema: SolicitudPaginatedResponseSchema,
     queryOptions: { placeholderData: (previousData) => previousData },
@@ -126,7 +128,7 @@ export const useFetchSolicitudesAsignadas = (params?: SolicitudQueryParams) => {
 export const useFetchSolicitudesCreadas = (params?: SolicitudQueryParams) => {
   return useApiQuery({
     queryKey: [...SOLICITUDES_QUERY_KEY, "creadas", params],
-    url: "/api/solicitudes/creadas/",
+    url: "/api/solicitudes/creadas/?view=card",
     params: params as Record<string, unknown> | undefined,
     schema: SolicitudPaginatedResponseSchema,
     queryOptions: { placeholderData: (previousData) => previousData },
@@ -137,7 +139,7 @@ export const useFetchSolicitudesCreadas = (params?: SolicitudQueryParams) => {
 export const useFetchSolicitudesMiArea = (params?: SolicitudQueryParams) => {
   return useApiQuery({
     queryKey: [...SOLICITUDES_QUERY_KEY, "mi-area", params],
-    url: "/api/solicitudes/mi-area/",
+    url: "/api/solicitudes/mi-area/?view=card",
     params: params as Record<string, unknown> | undefined,
     schema: SolicitudPaginatedResponseSchema,
     queryOptions: { placeholderData: (previousData) => previousData },
@@ -149,7 +151,7 @@ export const useFetchSolicitudesAdjuntadas = (
 ) => {
   return useApiQuery({
     queryKey: [...SOLICITUDES_QUERY_KEY, "adjuntadas", params],
-    url: "/api/solicitudes/adjuntadas/",
+    url: "/api/solicitudes/adjuntadas/?view=card",
     params: params as Record<string, unknown> | undefined,
     schema: SolicitudPaginatedResponseSchema,
     queryOptions: { placeholderData: (previousData) => previousData },
@@ -160,9 +162,9 @@ export const useFetchSolicitudesAdjuntadas = (
 
 export const useCreateSolicitud = () => {
   const invalidate = useSolicitudInvalidator();
-  return useApiCreate<Solicitud, SolicitudCreate>({
+  return useApiCreate<SolicitudCard, FormData | SolicitudFormData>({
     url: "/api/solicitudes/",
-    schema: SolicitudSchema,
+
     options: {
       onSuccess: () => {
         toast.success("Solicitud creada correctamente");
@@ -175,10 +177,10 @@ export const useCreateSolicitud = () => {
 
 export const useUpdateSolicitud = () => {
   const invalidate = useSolicitudInvalidator();
-  return useApiUpdate<Solicitud, FormData | SolicitudUpdate>({
+  return useApiUpdate<SolicitudCard, FormData | SolicitudFormData>({
     baseUrl: "/api/solicitudes",
     method: "PATCH",
-    schema: SolicitudSchema,
+    //schema: SolicitudCardSchema,
     options: {
       onSuccess: () => {
         toast.success("Solicitud actualizada correctamente");

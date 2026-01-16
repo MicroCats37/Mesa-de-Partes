@@ -8,7 +8,7 @@ export const ExpedienteDocumentsSection = ({
   documentos_anexados,
 }: {
   documento_principal: string;
-  documentos_anexados: Expediente["archivos_anexados"];
+  documentos_anexados: Expediente["anexos"];
 }) => (
   <Card>
     <CardHeader>

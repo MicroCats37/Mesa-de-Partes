@@ -24,11 +24,6 @@ import {
 } from "@/components/ui/select";
 import { getUserCookie } from "@/lib/auth/utils";
 // Asegúrate de que esta ruta sea correcta según tu estructura
-import {
-  getDepartamentos,
-  getDistritos,
-  getProvincias,
-} from "@/lib/data/ubigeo";
 import type { LoginUserData } from "@/schemas/auth";
 import type { Expediente, ExpedienteFormData } from "@/validations/expedientes";
 import {
@@ -40,7 +35,13 @@ import {
 } from "./../_hooks/useExpedientes";
 import ExpedientesList from "./ExpedientesList";
 
-import ModalCrearExpediente from "./modal/ModalCrearExpediente";
+
+import { SolicitudFormData } from "@/validations/solicitudes";
+import { useCreateSolicitud, useUpdateSolicitud } from "../../solicitudes/_hooks/useSolicitudes";
+
+import { se } from "date-fns/locale";
+import ModalExpedienteForm from "./modal/ModalCrearExpediente";
+import ModalSolicitudForm from "../../solicitudes/_components/ModalCrearSolicitud";
 
 const EXPEDIENTE_VIEWS = [
   { value: "todos", label: "Todos", icon: Files },
@@ -51,6 +52,14 @@ const EXPEDIENTE_VIEWS = [
 type ViewType = (typeof EXPEDIENTE_VIEWS)[number]["value"];
 const ITEMS_PER_PAGE = 10;
 
+export const formDataToObject = (formData: FormData) => {
+  const obj: Record<string, any> = {};
+  for (const [key, value] of formData.entries()) {
+    obj[key] = value instanceof File ? value.name : value;
+  }
+  return obj;
+};
+
 export default function ShellExpedientes() {
   const router = useRouter();
   const pathname = usePathname();
@@ -58,25 +67,13 @@ export default function ShellExpedientes() {
   const [user, setUser] = useState<LoginUserData | undefined>(undefined);
 
   // --- ESTADO DEL MODAL (Centralizado) ---
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalExpedienteOpen, setIsModalExpedienteOpen] = useState(false);
+  const [isModalSolicitudOpen, setIsModalSolicitudOpen] = useState(false);
   const [selectedExpediente, setSelectedExpediente] =
     useState<Expediente | null>(null);
 
-  // --- ESTADO DE FILTROS TEMPORALES (UBIGEO) ---
-  const [tempFilters, setTempFilters] = useState({
-    departamento: searchParams.get("departamento") || undefined,
-    provincia: searchParams.get("provincia") || undefined,
-    distrito: searchParams.get("distrito") || undefined,
-  });
 
-  // Sincronizar filtros temporales si la URL cambia externamente
-  useEffect(() => {
-    setTempFilters({
-      departamento: searchParams.get("departamento") || undefined,
-      provincia: searchParams.get("provincia") || undefined,
-      distrito: searchParams.get("distrito") || undefined,
-    });
-  }, [searchParams]);
+
 
   // --- PARÁMETROS DE URL ---
   const viewType = (searchParams.get("view") as ViewType) || "todos";
@@ -84,32 +81,14 @@ export default function ShellExpedientes() {
   const search = searchParams.get("search") || "";
   const ordering = searchParams.get("ordering") || "-fecha_creacion";
 
-  const departamentoUrl = searchParams.get("departamento") || undefined;
-  const provinciaUrl = searchParams.get("provincia") || undefined;
-  const distritoUrl = searchParams.get("distrito") || undefined;
 
-  // --- DATOS DE UBIGEO (MEMOIZADOS) ---
-  const departamentos = useMemo(() => getDepartamentos(), []);
 
-  const provincias = useMemo(
-    () =>
-      tempFilters.departamento ? getProvincias(tempFilters.departamento) : [],
-    [tempFilters.departamento],
-  );
-
-  const distritos = useMemo(
-    () =>
-      tempFilters.departamento && tempFilters.provincia
-        ? getDistritos(tempFilters.departamento, tempFilters.provincia)
-        : [],
-    [tempFilters.departamento, tempFilters.provincia],
-  );
 
   // Obtener usuario
   useEffect(() => {
     getUserCookie()
       .then(setUser)
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // --- MANEJO DE URL ---
@@ -125,14 +104,7 @@ export default function ShellExpedientes() {
     router.push(`${pathname}?${params.toString()}`);
   };
 
-  const handleApplyFilters = () => {
-    updateQueryParams({
-      departamento: tempFilters.departamento,
-      provincia: tempFilters.provincia,
-      distrito: tempFilters.distrito,
-      page: 1,
-    });
-  };
+
 
   const handleResetFilters = () => {
     updateQueryParams({
@@ -140,11 +112,6 @@ export default function ShellExpedientes() {
       provincia: undefined,
       distrito: undefined,
       page: 1,
-    });
-    setTempFilters({
-      departamento: undefined,
-      provincia: undefined,
-      distrito: undefined,
     });
   };
 
@@ -155,11 +122,8 @@ export default function ShellExpedientes() {
       offset: (page - 1) * ITEMS_PER_PAGE,
       search: search || undefined,
       ordering,
-      departamento: departamentoUrl,
-      provincia: provinciaUrl,
-      distrito: distritoUrl,
     }),
-    [page, search, ordering, departamentoUrl, provinciaUrl, distritoUrl],
+    [page, search, ordering],
   );
 
   const { data: todosData, isLoading: loadingTodos } = useFetchExpedientes(
@@ -183,28 +147,52 @@ export default function ShellExpedientes() {
   const isLoading = loadingTodos || loadingCreados || loadingSinSolicitud;
 
   // --- MUTACIONES ---
-  const createMutation = useCreateExpediente();
-  const updateMutation = useUpdateExpediente();
+  const ExpedientecreateMutation = useCreateExpediente();
+  const ExpedienteupdateMutation = useUpdateExpediente();
+  const SolicitudcreateMutation = useCreateSolicitud();
+  const SolicitudupdateMutation = useUpdateSolicitud();
 
   // --- HANDLERS DEL MODAL ---
   const handleOpenCreate = () => {
     setSelectedExpediente(null);
-    setIsModalOpen(true);
+    setIsModalExpedienteOpen(true);
   };
 
-  const handleOpenEdit = (expediente: Expediente) => {
+  const handleOpenEditExpediente = (expediente: Expediente) => {
     setSelectedExpediente(expediente);
-    setIsModalOpen(true);
+    setIsModalExpedienteOpen(true);
+  };
+  const handleOpenEditSolicitud = (expediente: Expediente) => {
+    setSelectedExpediente(expediente);
+    setIsModalSolicitudOpen(true);
   };
 
   const handleSaveExpediente = async (data: ExpedienteFormData) => {
+
     if (selectedExpediente) {
-      await updateMutation.mutateAsync({ id: selectedExpediente.id, data });
+      await ExpedienteupdateMutation.mutateAsync({ id: selectedExpediente.id, data });
     } else {
-      await createMutation.mutateAsync(data);
+      await ExpedientecreateMutation.mutateAsync(data);
     }
   };
 
+  const handleSaveSolicitud = async (data: SolicitudFormData) => {
+    console.log("DEBUG:", formDataToObject(data as FormData));
+
+    if (
+      selectedExpediente &&
+      (selectedExpediente.solicitud === null ||
+        selectedExpediente.solicitud === undefined)
+    ) {
+      await SolicitudcreateMutation.mutateAsync(data);
+    }
+    else if (selectedExpediente?.solicitud) {
+      await SolicitudupdateMutation.mutateAsync({
+        id: selectedExpediente.solicitud.id,
+        data: data, // 👈 envuelto correctamente
+      });
+    }
+  };
   return (
     <div className="container mx-auto py-8 space-y-6">
       {/* HEADER + BOTÓN CREAR */}
@@ -255,144 +243,6 @@ export default function ShellExpedientes() {
             }
           />
         </div>
-
-        <div className="flex gap-2 w-full lg:w-auto">
-          {/* ORDENAR */}
-          <div className="w-full lg:w-auto">
-            <Select
-              value={ordering}
-              onValueChange={(v) => updateQueryParams({ ordering: v, page: 1 })}
-            >
-              <SelectTrigger className="w-full lg:w-[180px]">
-                <ArrowUpDown className="mr-2 h-4 w-4 text-muted-foreground" />
-                <SelectValue placeholder="Ordenar" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="-fecha_creacion">Más recientes</SelectItem>
-                <SelectItem value="fecha_creacion">Más antiguos</SelectItem>
-                <SelectItem value="id_publico">ID (Asc)</SelectItem>
-                <SelectItem value="-id_publico">ID (Desc)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* BOTÓN CREAR (Mobile) */}
-          <Button
-            onClick={handleOpenCreate}
-            size="icon"
-            className="md:hidden shrink-0"
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
-
-        {/* --- AQUÍ ESTÁ EL MODAL DE FILTROS COMPLETADO --- */}
-        <DataTableFilterModal
-          title="Filtros de Ubicación"
-          onApply={handleApplyFilters}
-          onReset={handleResetFilters}
-        >
-          <div className="space-y-4 py-4">
-            <Label className="flex items-center gap-2">
-              <MapPin className="h-4 w-4" /> Ubicación Geográfica
-            </Label>
-
-            {/* 1. DEPARTAMENTO */}
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">
-                Departamento
-              </Label>
-              <Select
-                value={tempFilters.departamento || "all"}
-                onValueChange={(v) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    departamento: v === "all" ? undefined : v,
-                    provincia: undefined, // Reset provincia
-                    distrito: undefined, // Reset distrito
-                  }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Todos" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
-                  {departamentos.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 2. PROVINCIA */}
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Provincia</Label>
-              <Select
-                disabled={!tempFilters.departamento} // Deshabilitado si no hay departamento
-                value={tempFilters.provincia || "all"}
-                onValueChange={(v) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    provincia: v === "all" ? undefined : v,
-                    distrito: undefined, // Reset distrito
-                  }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue
-                    placeholder={
-                      !tempFilters.departamento
-                        ? "Seleccione departamento"
-                        : "Todas"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas</SelectItem>
-                  {provincias.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {p}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 3. DISTRITO */}
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Distrito</Label>
-              <Select
-                disabled={!tempFilters.provincia} // Deshabilitado si no hay provincia
-                value={tempFilters.distrito || "all"}
-                onValueChange={(v) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    distrito: v === "all" ? undefined : v,
-                  }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue
-                    placeholder={
-                      !tempFilters.provincia ? "Seleccione provincia" : "Todos"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
-                  {distritos.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </DataTableFilterModal>
       </div>
 
       {/* LISTADO */}
@@ -410,7 +260,8 @@ export default function ShellExpedientes() {
             expedientes={activeData?.results || []}
             isLoading={isLoading}
             // Callback para abrir el modal en modo edición
-            onEdit={handleOpenEdit}
+            onEditExpediente={handleOpenEditExpediente}
+            onEditSolicitud={handleOpenEditSolicitud}
             currentPage={page}
             totalPages={Math.ceil((activeData?.count || 0) / ITEMS_PER_PAGE)}
             onPageChange={(p) => updateQueryParams({ page: p })}
@@ -419,12 +270,21 @@ export default function ShellExpedientes() {
       )}
 
       {/* MODAL CENTRALIZADO (CREAR / EDITAR) */}
-      <ModalCrearExpediente
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+      <ModalSolicitudForm
+        currentUser={user!}
+        isOpen={isModalSolicitudOpen}
+        onClose={() => setIsModalSolicitudOpen(false)}
+        solicitud={selectedExpediente?.solicitud}
+        expediente={selectedExpediente}
+        onSave={handleSaveSolicitud}
+        isLoading={SolicitudcreateMutation.isPending || SolicitudupdateMutation.isPending}
+      />
+      <ModalExpedienteForm
+        isOpen={isModalExpedienteOpen}
+        onClose={() => setIsModalExpedienteOpen(false)}
         expediente={selectedExpediente}
         onSave={handleSaveExpediente}
-        isLoading={createMutation.isPending || updateMutation.isPending}
+        isLoading={ExpedientecreateMutation.isPending || ExpedienteupdateMutation.isPending}
       />
     </div>
   );

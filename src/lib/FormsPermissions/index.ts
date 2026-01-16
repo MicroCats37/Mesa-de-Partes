@@ -12,9 +12,8 @@ export type SolicitudPermissions = {
 
 // --- ESTRUCTURA GLOBAL DE PERMISOS ---
 export const GLOBAL_PERMISSIONS = {
-  // CLAVE 1: EL ROL DEL USUARIO (user.role)
+  // ROL: Recepcion Mesa de Partes
   "Recepcion Mesa de Partes": {
-    // CLAVE 2: EL NOMBRE DEL FORMULARIO
     SolicitudActualizar: {
       canEditEstado: true,
       canEditFinalizado: false,
@@ -23,17 +22,24 @@ export const GLOBAL_PERMISSIONS = {
       canEditEvidencia: false,
     } as SolicitudPermissions,
 
+    // --- AGREGAR ESTO PARA QUE PUEDAN CREAR ---
+    SolicitudCrear: {
+      canEditEstado: true,
+      canEditFinalizado: false,
+      canEditUsuarioAsignado: true,
+      canEditUsuariosAdjuntados: false,
+      canEditEvidencia: false,
+    } as SolicitudPermissions,
+
     ExpedienteCrear: {
-      // ... campos específicos para el formulario 'Expediente'
       canCreateName: true,
       canEditFecha: true,
     },
   },
 
-  // CLAVE 1: ROL de Recepción
+  // ROL: Encargado de Área
   "Encargado de Área": {
     SolicitudActualizar: {
-      // Recepción solo puede modificar el estado inicial y añadir/ver evidencias
       canEditEstado: true,
       canEditFinalizado: true,
       canEditUsuarioAsignado: true,
@@ -41,47 +47,71 @@ export const GLOBAL_PERMISSIONS = {
       canEditEvidencia: true,
     } as SolicitudPermissions,
 
-    // Si no tiene permisos en otros formularios, simplemente no se define aquí
-  },
-
-  // CLAVE 1: ROL por defecto (seguridad)
-  DEFAULT: {
-    SolicitudActualizar: {
-      // Permisos mínimos por defecto
-      canEditEstado: false,
+    // --- AGREGAR ESTO TAMBIÉN AQUÍ ---
+    SolicitudCrear: {
+      canEditEstado: true,
       canEditFinalizado: false,
-      canEditUsuarioAsignado: false,
-      canEditUsuariosAdjuntados: false,
-      canEditEvidencia: false, // Por seguridad, incluso evidencia puede ser false por defecto
+      canEditUsuarioAsignado: true,
+      canEditUsuariosAdjuntados: true,
+      canEditEvidencia: true,
     } as SolicitudPermissions,
   },
-};
 
-// --- FUNCIÓN UTILITARIA PARA ACCEDER A LOS PERMISOS ---
+  "Creador de Flujos": {
+    SolicitudActualizar: {
+      canEditEstado: true,
+      canEditFinalizado: true,
+      canEditUsuarioAsignado: true,
+      canEditUsuariosAdjuntados: true,
+      canEditEvidencia: true,
+    } as SolicitudPermissions,
+    SolicitudCrear: {
+      canEditEstado: true,
+      canEditFinalizado: true,
+      canEditUsuarioAsignado: true,
+      canEditUsuariosAdjuntados: true,
+      canEditEvidencia: true,
+    } as SolicitudPermissions,
+  },
+  // DEFAULT (Se mantiene restrictivo por seguridad)
+  DEFAULT: {
+      SolicitudActualizar: {
+        canEditEstado: false,
+        canEditFinalizado: false,
+        canEditUsuarioAsignado: false,
+        canEditUsuariosAdjuntados: false,
+        canEditEvidencia: false,
+      } as SolicitudPermissions,
+      // Puedes agregar un DEFAULT para crear si quieres que sea abierto por defecto, 
+      // pero es mejor definirlo por rol como arriba.
+    },
+  };
 
-type RoleKey = keyof typeof GLOBAL_PERMISSIONS;
-type FormKey = keyof (typeof GLOBAL_PERMISSIONS)[RoleKey];
+  // --- FUNCIÓN UTILITARIA PARA ACCEDER A LOS PERMISOS ---
 
-/**
- * Obtiene los permisos específicos para un formulario y rol dados.
- * @param userRole El rol del usuario logueado (ej: 'SUPERVISOR').
- * @param formName El identificador del formulario (ej: 'SolicitudActualizar').
- * @returns Un objeto con las banderas de permiso para ese formulario.
- */
-export const getFormPermissions = (
-  userRole: string,
-  formName: FormKey,
-): SolicitudPermissions => {
-  // Normalizamos el rol a mayúsculas para que coincida con las claves del mapa
+  type RoleKey = keyof typeof GLOBAL_PERMISSIONS;
+  type FormKey = keyof(typeof GLOBAL_PERMISSIONS)[RoleKey];
 
-  // 1. Intentar encontrar los permisos del rol específico
-  const rolePermissions = GLOBAL_PERMISSIONS[userRole as RoleKey];
+  /**
+   * Obtiene los permisos específicos para un formulario y rol dados.
+   * @param userRole El rol del usuario logueado (ej: 'SUPERVISOR').
+   * @param formName El identificador del formulario (ej: 'SolicitudActualizar').
+   * @returns Un objeto con las banderas de permiso para ese formulario.
+   */
+  export const getFormPermissions = (
+    userRole: string,
+    formName: FormKey,
+  ): SolicitudPermissions => {
+    // Normalizamos el rol a mayúsculas para que coincida con las claves del mapa
 
-  // 2. Si no se encuentra el rol, usar 'DEFAULT'
-  const finalPermissions = rolePermissions || GLOBAL_PERMISSIONS["DEFAULT"];
+    // 1. Intentar encontrar los permisos del rol específico
+    const rolePermissions = GLOBAL_PERMISSIONS[userRole as RoleKey];
 
-  // 3. Devolver los permisos del formulario específico (o un objeto vacío si no existe el formulario)
-  return (finalPermissions?.[formName] ||
-    GLOBAL_PERMISSIONS["DEFAULT"]?.["SolicitudActualizar"] ||
-    {}) as SolicitudPermissions;
-};
+    // 2. Si no se encuentra el rol, usar 'DEFAULT'
+    const finalPermissions = rolePermissions || GLOBAL_PERMISSIONS["DEFAULT"];
+
+    // 3. Devolver los permisos del formulario específico (o un objeto vacío si no existe el formulario)
+    return (finalPermissions?.[formName] ||
+      GLOBAL_PERMISSIONS["DEFAULT"]?.["SolicitudActualizar"] ||
+      {}) as SolicitudPermissions;
+  };

@@ -20,126 +20,186 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { LucideIcon } from "lucide-react";
 
-// ----------------------------------------------------------------------
-// 1. TIPOS Y CONFIGURACIÓN DEL FORMULARIO
-// ----------------------------------------------------------------------
+// =====================================================================
+// 1. DEFINICIÓN DE WRAPPERS (Interfaces para Inyección de Estilos)
+// =====================================================================
 
-// Tipos de entrada que el componente sabe renderizar
+// Para envolver una SECCIÓN completa (Card, Acordeón, Div invisible)
+export interface SectionWrapperProps {
+  children: React.ReactNode;
+  title?: string;
+  description?: string;
+  icon?: LucideIcon;
+  className?: string;
+}
+
+// Para envolver un INPUT individual (Label + Input + Error)
+export interface FieldWrapperProps {
+  children: React.ReactNode; // El input ya renderizado
+  field: FormField;
+  error?: any;
+  labelId: string;
+}
+
+// Wrapper por defecto: Diseño vertical estándar
+export const DefaultFieldWrapper: React.FC<FieldWrapperProps> = ({ 
+  children, field, error, labelId 
+}) => {
+  return (
+    <div className={`space-y-2 ${field.containerClassName || "col-span-12"}`}>
+      {!field.hidden && (
+        <Label htmlFor={labelId} className="text-sm font-medium">
+          {field.label}
+          {field.required && <span className="text-destructive ml-1">*</span>}
+        </Label>
+      )}
+      {children}
+      {error && !field.hidden && (
+        <p className="text-sm text-destructive font-medium">{error.message}</p>
+      )}
+      {field.description && !field.hidden && field.type !== "checkbox" && (
+        <p className="text-sm text-muted-foreground">{field.description}</p>
+      )}
+    </div>
+  );
+};
+
+// =====================================================================
+// 2. TIPOS DE DATOS
+// =====================================================================
+
 export type FieldType =
-  | "text"
-  | "number"
-  | "checkbox"
-  | "radio"
-  | "select"
-  | "textarea"
-  | "hidden";
+  | "text" | "number" | "checkbox" | "radio" | "select" | "textarea" | "hidden" | "custom";
 
-// Interfaz para la definición de cada campo en la configuración UI (SIN el zodType)
 export interface FormField {
   name: string;
   label: string;
   type: FieldType;
-  defaultValue: any;
-  options?: { label: string; value: string | number | boolean }[]; // Para radio/select
+  defaultValue?: any; 
+  options?: readonly { label: string; value: string | number | boolean }[];
   placeholder?: string;
   description?: string;
   disabled?: boolean;
   isLoading?: boolean;
   hidden?: boolean;
-  valueType?: "string" | "number" | "boolean"; // Para conversión de tipos en selects
+  valueType?: "string" | "number" | "boolean";
+  
+  // Propiedades Visuales
+  icon?: LucideIcon;
+  className?: string;            // Clases para el INPUT interno
+  containerClassName?: string;   // Clases para el GRID contenedor
+  required?: boolean;
 }
 
-// ----------------------------------------------------------------------
-// 2. COMPONENTE DE RENDERIZADO DE INPUTS INDIVIDUALES (HELPER)
-// ----------------------------------------------------------------------
+export interface FormSection {
+  title: string;       
+  icon?: LucideIcon;   
+  description?: string; 
+  className?: string;  
+  fields: FormField[];
+  
+  // Opcional: Wrapper específico solo para esta sección
+  wrapper?: React.ComponentType<SectionWrapperProps>;
+}
+
+// =====================================================================
+// 3. COMPONENTE GENERIC INPUT
+// =====================================================================
 
 interface GenericInputProps {
   field: FormField;
   register: UseFormRegister<FieldValues>;
   control: Control<FieldValues>;
   errors: FieldErrors;
+  // Inyección opcional de Wrapper
+  FieldWrapper?: React.ComponentType<FieldWrapperProps>;
 }
 
-/**
- * Componente que renderiza el campo de formulario basado en su tipo.
- */
 export const GenericInput: React.FC<GenericInputProps> = ({
   field,
   register,
   control,
   errors,
+  FieldWrapper = DefaultFieldWrapper, // Fallback al default si no se pasa nada
 }) => {
   const error = errors[field.name];
+  const labelId = field.name;
+
+  if (field.type === "custom") return null;
 
   if (field.hidden || field.type === "hidden") {
     return (
       <input
         type="hidden"
-        {...register(field.name, {
-          valueAsNumber: typeof field.defaultValue === "number",
-        })}
+        {...register(field.name, { valueAsNumber: typeof field.defaultValue === "number" })}
       />
     );
   }
 
-  const renderInput = () => {
+  // --- Renderizado Interno del Input ---
+  const renderInputInternal = () => {
+    const withIcon = (element: React.ReactNode) => {
+      if (!field.icon) return element;
+      return (
+        <div className="relative">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+            <field.icon className="h-4 w-4" />
+          </div>
+          {element}
+        </div>
+      );
+    };
+
     switch (field.type) {
       case "text":
       case "number":
-        return (
+        return withIcon(
           <Input
+            id={labelId}
             type={field.type}
             placeholder={field.placeholder}
             disabled={field.disabled}
             aria-invalid={!!error}
-            {...register(field.name, {
-              valueAsNumber: field.type === "number" ? true : false,
-            })}
+            className={`${field.icon ? "pl-10" : ""} ${field.className || ""}`}
+            {...register(field.name, { valueAsNumber: field.type === "number" })}
           />
         );
       case "textarea":
         return (
           <Textarea
+            id={labelId}
             rows={3}
             placeholder={field.placeholder}
             disabled={field.disabled}
             aria-invalid={!!error}
+            className={field.className}
             {...register(field.name)}
           />
         );
       case "checkbox":
         return (
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-2 mt-2">
             <Checkbox
+              id={labelId}
               disabled={field.disabled}
               aria-invalid={!!error}
               {...register(field.name)}
             />
             {field.description && (
-              <span className="text-sm text-muted-foreground">
-                {field.description}
-              </span>
+              <span className="text-sm text-muted-foreground">{field.description}</span>
             )}
           </div>
         );
       case "radio":
         if (!field.options) return null;
         return (
-          <RadioGroup disabled={field.disabled} {...register(field.name)}>
+          <RadioGroup disabled={field.disabled} {...register(field.name)} className={field.className}>
             {field.options.map((option) => (
-              <div
-                key={option.value.toString()}
-                className="flex items-center space-x-2"
-              >
-                <RadioGroupItem
-                  value={option.value.toString()}
-                  id={`${field.name}-${option.value}`}
-                />
-                <Label
-                  htmlFor={`${field.name}-${option.value}`}
-                  className="font-normal cursor-pointer"
-                >
+              <div key={option.value.toString()} className="flex items-center space-x-2">
+                <RadioGroupItem value={option.value.toString()} id={`${field.name}-${option.value}`} />
+                <Label htmlFor={`${field.name}-${option.value}`} className="font-normal cursor-pointer">
                   {option.label}
                 </Label>
               </div>
@@ -158,48 +218,28 @@ export const GenericInput: React.FC<GenericInputProps> = ({
                 value={controllerField.value?.toString() || ""}
                 onValueChange={(value) => {
                   let convertedValue: any = value;
-
-                  if (field.valueType === "number") {
-                    convertedValue = Number(value);
-                  } else if (field.valueType === "boolean") {
-                    convertedValue = value === "true";
-                  } else if (
-                    !field.valueType &&
-                    field.options &&
-                    field.options.length > 0
-                  ) {
-                    // Auto-detect type from first option value
-                    const firstOptionValue = field.options[0].value;
-                    if (typeof firstOptionValue === "number") {
-                      convertedValue = Number(value);
-                    } else if (typeof firstOptionValue === "boolean") {
-                      convertedValue = value === "true";
-                    }
+                  // Lógica simple de conversión de tipos
+                  if (field.valueType === "number") convertedValue = Number(value);
+                  else if (field.valueType === "boolean") convertedValue = value === "true";
+                  else if (!field.valueType && field.options && field.options.length > 0) {
+                     const firstVal = field.options[0].value;
+                     if (typeof firstVal === "number") convertedValue = Number(value);
+                     else if (typeof firstVal === "boolean") convertedValue = value === "true";
                   }
-
                   controllerField.onChange(convertedValue);
                 }}
               >
-                <SelectTrigger aria-invalid={!!error}>
-                  <SelectValue
-                    placeholder={field.placeholder || "Seleccione una opción"}
-                  />
+                <SelectTrigger id={labelId} aria-invalid={!!error} className={field.className}>
+                  <SelectValue placeholder={field.placeholder || "Seleccione una opción"} />
                 </SelectTrigger>
                 <SelectContent>
                   {field.isLoading ? (
-                    <div className="p-2 text-center text-sm text-muted-foreground">
-                      Cargando opciones...
-                    </div>
+                    <div className="p-2 text-center text-sm text-muted-foreground">Cargando...</div>
                   ) : !field.options || field.options.length === 0 ? (
-                    <div className="p-2 text-center text-sm text-muted-foreground">
-                      No hay opciones disponibles
-                    </div>
+                    <div className="p-2 text-center text-sm text-muted-foreground">No hay opciones</div>
                   ) : (
                     field.options.map((option) => (
-                      <SelectItem
-                        key={option.value.toString()}
-                        value={option.value.toString()}
-                      >
+                      <SelectItem key={option.value.toString()} value={option.value.toString()}>
                         {option.label}
                       </SelectItem>
                     ))
@@ -214,22 +254,13 @@ export const GenericInput: React.FC<GenericInputProps> = ({
     }
   };
 
+  const inputElement = renderInputInternal();
+  if (!inputElement) return null;
+
+  // Delegamos el diseño al Wrapper
   return (
-    <div className="space-y-2">
-      {!field.hidden && (
-        <Label htmlFor={field.name} className="text-sm font-medium">
-          {field.label}
-        </Label>
-      )}
-      {renderInput()}
-      {error && !field.hidden && (
-        <p className="text-sm text-destructive font-medium">
-          {error.message as string}
-        </p>
-      )}
-      {field.description && !field.hidden && field.type !== "checkbox" && (
-        <p className="text-sm text-muted-foreground">{field.description}</p>
-      )}
-    </div>
+    <FieldWrapper field={field} error={error} labelId={labelId}>
+      {inputElement}
+    </FieldWrapper>
   );
 };

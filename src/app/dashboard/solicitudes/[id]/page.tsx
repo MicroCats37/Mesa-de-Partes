@@ -18,8 +18,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useEffect, useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,21 +32,28 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { getUserCookie } from "@/lib/auth/utils";
-import type { LoginUserData } from "@/schemas/auth";
-// Tu modal
-import { useAppStore } from "@/store/authStorage"; // Asumo que aquí guardas el user logueado
-import type { Solicitud } from "@/validations/solicitudes";
-import ModalActualizarSolicitud from "../_components/modal/ModalActualizarSolicitud";
+
 import { useFetchSolicitudById } from "../_hooks/useSolicitudes";
+import { CommentThread } from "@/components/general/comment/CommentThread";
+import { LoginUserData } from "@/schemas/auth";
 
 export default function SolicitudDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const [user, setUser] = useState<LoginUserData | undefined>(undefined); // Obtener usuario logueado para el modal
+  // Obtener usuario logueado para el modal
+  const [user, setUser] = useState<LoginUserData | undefined>(undefined);
+
+
+
+  // Obtener usuario
   useEffect(() => {
     getUserCookie()
       .then(setUser)
-      .catch(() => {});
+      .catch(() => { });
+  }, []);
+
+  useEffect(() => {
+    // No es necesario llamar a getUserCookie aquí si ya lo tienes en el store
   }, []);
   // Obtener ID
   const solicitudId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -124,13 +131,6 @@ export default function SolicitudDetailPage() {
             )}
           </p>
         </div>
-
-        {/* --- ACCIONES (MODAL) --- */}
-        <div className="flex items-center gap-3">
-          {user && (
-            <ModalActualizarSolicitud user={user} solicitudActual={solicitud} />
-          )}
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -158,11 +158,6 @@ export default function SolicitudDetailPage() {
                     {solicitud.expediente.nombres}{" "}
                     {solicitud.expediente.apellidos}
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                    <Building2 className="w-3 h-3" />{" "}
-                    {solicitud.expediente.departamento},{" "}
-                    {solicitud.expediente.distrito}
-                  </div>
                 </div>
                 <Button variant="outline" size="sm" asChild>
                   <Link
@@ -183,13 +178,13 @@ export default function SolicitudDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
-              {solicitud.evidencia_anexada.length === 0 ? (
+              {solicitud.anexos.length === 0 ? (
                 <p className="text-sm text-muted-foreground italic">
                   No hay archivos de evidencia adjuntos.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {solicitud.evidencia_anexada.map((file) => (
+                  {solicitud.anexos.map((file) => (
                     <div
                       key={file.id}
                       className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/30 transition-colors"
@@ -270,8 +265,8 @@ export default function SolicitudDetailPage() {
                   <Calendar className="w-5 h-5 text-muted-foreground" />
                   {solicitud.fecha_limite
                     ? format(new Date(solicitud.fecha_limite), "dd MMM yyyy", {
-                        locale: es,
-                      })
+                      locale: es,
+                    })
                     : "Sin límite"}
                 </div>
                 {solicitud.fecha_limite && !solicitud.finalizado && (
@@ -389,145 +384,6 @@ export default function SolicitudDetailPage() {
           </Card>
         </div>
       </div>
-    </div>
-  );
-}
-
-// =========================================================
-// COMPONENTE HELPER: HILO DE COMENTARIOS (Recursivo/Arbol)
-// =========================================================
-
-// Tipo auxiliar para el árbol de comentarios
-type ComentarioTree = Solicitud["comentarios"][0] & {
-  children: ComentarioTree[];
-};
-
-function CommentThread({
-  comentarios,
-}: {
-  comentarios: Solicitud["comentarios"];
-}) {
-  // 1. Convertir lista plana a árbol
-  const commentTree = useMemo(() => {
-    const map = new Map<number, ComentarioTree>();
-    const roots: ComentarioTree[] = [];
-
-    // Inicializar mapa
-    comentarios.forEach((c) => {
-      map.set(c.id, { ...c, children: [] });
-    });
-
-    // Construir jerarquía
-    comentarios.forEach((c) => {
-      const node = map.get(c.id);
-      if (c.parent) {
-        const parent = map.get(c.parent);
-        if (parent && node) {
-          parent.children.push(node);
-        }
-      } else if (node) {
-        roots.push(node);
-      }
-    });
-
-    // Ordenar por fecha (más recientes abajo en el root, o arriba según preferencia)
-    // Aquí ordenamos los roots por fecha ascendente (cronológico)
-    return roots.sort(
-      (a, b) =>
-        new Date(a.fecha_creacion).getTime() -
-        new Date(b.fecha_creacion).getTime(),
-    );
-  }, [comentarios]);
-
-  if (commentTree.length === 0) {
-    return (
-      <div className="text-center py-10 text-muted-foreground text-sm">
-        No hay comentarios en esta solicitud.
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {commentTree.map((rootComment) => (
-        <CommentItem key={rootComment.id} comment={rootComment} level={0} />
-      ))}
-    </div>
-  );
-}
-
-function CommentItem({
-  comment,
-  level,
-}: {
-  comment: ComentarioTree;
-  level: number;
-}) {
-  return (
-    <div
-      className={`relative ${level > 0 ? "ml-6 mt-3 pl-4 border-l-2 border-muted" : ""}`}
-    >
-      <div className="flex gap-3">
-        <Avatar className="w-8 h-8 mt-1 border">
-          <AvatarFallback className="text-xs bg-slate-200 text-slate-700">
-            {comment.usuario.first_name?.[0]}
-            {comment.usuario.last_name?.[0]}
-          </AvatarFallback>
-        </Avatar>
-
-        <div className="flex-1 space-y-1">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">
-                {comment.usuario.first_name} {comment.usuario.last_name}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {format(new Date(comment.fecha_creacion), "dd MMM HH:mm", {
-                  locale: es,
-                })}
-              </span>
-            </div>
-          </div>
-
-          <div className="text-sm text-foreground/90 bg-muted/30 p-2 rounded-md rounded-tl-none">
-            {comment.texto}
-          </div>
-
-          {/* Archivos adjuntos al comentario */}
-          {comment.archivos_anexados &&
-            comment.archivos_anexados.length > 0 && (
-              <div className="mt-2 space-y-1">
-                {comment.archivos_anexados.map((file) => (
-                  <a
-                    key={file.id}
-                    href={file.archivo_anexo}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 w-fit px-2 py-1 rounded hover:underline"
-                  >
-                    <Paperclip className="w-3 h-3" />{" "}
-                    {file.descripcion || "Adjunto"}
-                  </a>
-                ))}
-              </div>
-            )}
-        </div>
-      </div>
-
-      {/* Recursividad para hijos */}
-      {comment.children.length > 0 && (
-        <div className="mt-2">
-          {comment.children
-            .sort(
-              (a, b) =>
-                new Date(a.fecha_creacion).getTime() -
-                new Date(b.fecha_creacion).getTime(),
-            )
-            .map((child) => (
-              <CommentItem key={child.id} comment={child} level={level + 1} />
-            ))}
-        </div>
-      )}
     </div>
   );
 }

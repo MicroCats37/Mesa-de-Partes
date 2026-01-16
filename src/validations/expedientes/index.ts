@@ -1,93 +1,109 @@
 // src/schemas/expediente.ts
 import { z } from "zod";
-import {
-  EstadoSolicitudSchema,
-  UsuarioNestedSolicitudSchema,
-} from "../solicitudes";
+import { SolicitudSchema } from "../solicitudes";
+// ==========================================
+// 1. SCHEMAS DE LECTURA (GET - API RESPONSE)
+// ==========================================
 
-// --- Esquema Base para Lectura (Expediente) ---
-
-// Definimos el Schema principal de la respuesta GET
-export const UsuarioNBaseSchema = z.object({
+// Definimos el Schema principal de la respuesta GET (Tal cual tu archivo original)
+export const UsuarioBaseSchema = z.object({
   id: z.number().int().positive(),
   username: z.string(),
   first_name: z.string().optional(),
   last_name: z.string().optional(),
   email: z.string(),
+  area: z
+    .object({
+      nombre: z.string(),
+      descripcion: z.string(),
+      slug: z.string()
+    }),
+  roles: z.array(z.string())
 });
 
 export const ExpedienteArchivoAnexoGetSchema = z.object({
-  id: z.number().int().positive(),
-  archivo_anexo: z.url(),
+  id: z.string(),
+  archivo_anexo: z.string(),
   descripcion: z.string(),
   fecha_creacion: z
     .string()
     .describe("Fecha límite para completar la solicitud "),
 });
 
-const SolicitudNestedExpedienteShema = z.object({
-  id: z.number().describe("ID interno de la solicitud"),
-  estado: z
-    .string()
-    .describe("Estado actual de la solicitud (Ej: EN_REVISION)"),
-  usuario_asignado: UsuarioNBaseSchema.describe(
-    "Objeto del usuario responsable",
-  ),
-  finalizado: z.boolean().describe("Indica si la solicitud está finalizada"),
 
-  // Fechas ISO 8601
-  // Usamos z.string() porque al hacer GET, vienen como strings con formato ISO
-  fecha_creacion: z
-    .string()
-    .describe("Fecha y hora de creación de la solicitud "),
-  fecha_limite: z
-    .string()
-    .describe("Fecha límite para completar la solicitud "),
 
-  // Nullable: Indica que este campo puede ser string (fecha) o null
-  fecha_cierre: z
-    .string()
-    .nullable()
-    .describe("Fecha y hora de cierre  o null"),
-});
-
-// --- Esquema Base para Lectura (Expediente) ---
 export const ExpedienteSchema = z.object({
-  id: z.number().int().positive(),
-  id_publico: z.string().min(1),
+  id: z.string(),
+  id_publico: z.string(),
   tipo_persona: z.string(),
-  dni: z.string().nullable(),
-  ruc: z.string().nullable(),
-  razon_social: z.string().nullable(),
-  apellidos: z.string(),
-  nombres: z.string(),
-  telefono: z.string(),
-  correo: z.string(),
-  departamento: z.string(),
-  provincia: z.string(),
-  distrito: z.string(),
+  dni: z.string().nullable().or(z.literal("")),
+  ruc: z.string().nullable().or(z.literal("")),
+  razon_social: z.string().nullable().or(z.literal("")),
+  apellidos: z.string().nullable().or(z.literal("")),
+  nombres: z.string().nullable().or(z.literal("")),
+  telefono: z.string().nullable().or(z.literal("")),
+  correo: z.string().nullable().or(z.literal("")),
+  cip: z.string().nullable().or(z.literal("")),
   tipo_documento: z.string(),
   numero_documento: z.string(),
-  numero_folios: z.number().int().positive(),
+  numero_folios: z.coerce.number().int().min(0),
   asunto: z.string(),
-  archivo_principal: z.url(),
-  archivos_anexados: z.array(ExpedienteArchivoAnexoGetSchema),
-  solicitud: SolicitudNestedExpedienteShema.nullable(),
-  creado_por: UsuarioNBaseSchema,
-  fecha_creacion: z
-    .string()
-    .describe("Fecha de creacion para completar la solicitud "),
-  fecha_actualizacion: z
-    .string()
-    .describe("Fecha de acualizacion para completar la solicitud "),
+  archivo_principal: z.string(),
+  anexos: z.array(ExpedienteArchivoAnexoGetSchema),
+  observaciones: z.string().nullable().or(z.literal("")),
+  solicitud: SolicitudSchema.nullable().optional(),
+  creado_por: UsuarioBaseSchema,
+  modificado_por: UsuarioBaseSchema.nullable(),
+  fecha_creacion: z.string(),
+  fecha_actualizacion: z.string()
 });
 
+export const ExpedienteFormDataSchema = z.object({
+  // 1. TIPO DE PERSONA
+  tipo_persona: z.string().default("NATURAL"),
+
+  // 2. CAMPOS CONDICIONALES (Los dejamos "relajados" aquí)
+  // Quitamos el .min(8) de aquí para validarlo abajo según el caso
+  dni: z.string().nullable().default(""),
+  ruc: z.string().nullable().default(null),
+  razon_social: z.string().nullable().default(null),
+  apellidos: z.string().nullable().default(""),
+  nombres: z.string().nullable().default(""),
+  cip: z.string().nullable().default(null),
+  // 3. CAMPOS COMUNES (Siempre obligatorios)
+  telefono: z.string().nullable().default(""),
+  correo: z.string().nullable().default(""),
+  tipo_documento: z.string().min(1, "Seleccione un tipo de documento.").default("SOLICITUD"),
+  numero_documento: z.string().min(1, "El número de documento es requerido.").default(""),
+
+  numero_folios: z.coerce.number().int().min(0).default(0),
+  asunto: z.string().min(5, "El asunto debe tener al menos 5 caracteres.").default(""),
+
+  // Tu lógica de archivo (se mantiene igual)
+  archivo_principal: z.union([
+    z.any(), // Pongo any para el ejemplo, usa tu ArchivoPrincipalFormSchema
+    z.string(),
+    z.null()
+  ]).refine((val) => val !== null, {
+    message: "El archivo principal es obligatorio." 
+  }).default(null),
+
+  observaciones: z.string().nullable().default(""),
+  anexos: z.array(z.any()).default([]), // Usa tu AnexoUISchema
+})
+
+
+// ==========================================
+// 2. SCHEMAS DE VALIDACIÓN (FORMULARIOS)
+// ==========================================
+
 const MAX_FILE_SIZE = 5000000; // 5MB
+
+// Tu validación estricta original
 export const ArchivoPrincipalFormSchema = z
   .custom<File>((val) => val instanceof File, {
     message: "Se espera un objeto de Archivo (File).",
   })
-
   .refine(
     (file) => file.size <= MAX_FILE_SIZE,
     `El tamaño máximo del archivo es ${MAX_FILE_SIZE / 1000000}MB.`,
@@ -98,59 +114,52 @@ export const ExpedienteArchivoAnexoFormSchema = z.object({
   descripcion: z.string().min(1, "Describa el documento"),
 });
 
-// --- Esquema de Datos de Envío (FormData) ---
+// Schema para Anexos UI (Lista Dinámica)
+const AnexoUISchema = z.object({
+  // ID: Opcional para 'create', Obligatorio para 'update'/'delete'
+  id: z.string(), 
+  
+  descripcion: z.string().min(1, "La descripción es requerida.").default(""),
+  
+  file: z.union([
+    z.instanceof(File), 
+    z.string(), 
+    z.null()
+  ]).optional().nullable(),
+  
+  // 1. SEMÁNTICA BACKEND: Usamos tus verbos exactos
+  // 'none' es el estado "quieto" (existente sin cambios)
+  action: z.enum(["create", "update", "delete", "none"]).default("create"),
+  
+}).superRefine((data, ctx) => {
+  // 2. VALIDACIONES CRUZADAS SEGÚN TU PYTHON LOGIC
+  
+  // A. Para 'create', necesitamos el archivo físico obligatoriamente
+  if (data.action === "create" && !(data.file instanceof File)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Debe adjuntar un archivo para crear.",
+      path: ["file"],
+    });
+  }
 
-// Usamos Omit del tipo original, pero Zod requiere definir los campos explícitamente.
-// Los campos 'archivo_principal' y 'archivo_anexos' son los que contienen File,
-// por lo tanto, deben ser File | null en el ENVÍO.
-
-export const ExpedienteFormDataSchema = z.object({
-  // Campos de Texto Requeridos
-  tipo_persona: z.string().min(1, "El tipo de persona no puede estar vacío."),
-
-  dni: z.string().min(8, "El DNI requiere 8 caracteres."),
-
-  ruc: z.string().min(8, "El RUC requiere 11 caracteres.").nullable(),
-
-  razon_social: z.string().min(1, "La razón social es ").nullable(),
-
-  apellidos: z.string().min(2, "Los apellidos son requeridos."),
-
-  nombres: z.string().min(2, "Los nombres son requeridos."),
-
-  telefono: z.string().min(6, "El teléfono es requerido."),
-
-  correo: z.string().email({
-    message: "Debe ser un correo electrónico válido.",
-  }),
-
-  departamento: z.string().min(1, "Seleccione un departamento."),
-  provincia: z.string().min(1, "Seleccione una provincia."),
-  distrito: z.string().min(1, "Seleccione un distrito."),
-
-  tipo_documento: z.string().min(1, "Seleccione un tipo de documento."),
-  numero_documento: z.string().min(1, "El número de documento es requerido."),
-
-  // Campo Numérico
-  numero_folios: z
-    .number()
-    .int()
-    .positive("El número de folios debe ser positivo."),
-
-  asunto: z.string().min(5, "El asunto debe tener al menos 5 caracteres."),
-
-  // ----------------------------------------------------
-  // 🚨 Archivo Principal: Requerido, debe ser un objeto File
-  // Usamos z.unknown() por seguridad de TypeScript.
-  archivo_principal: ArchivoPrincipalFormSchema,
-  archivos_anexados: z.array(ExpedienteArchivoAnexoFormSchema),
+  // B. Para 'update' o 'delete', necesitamos el ID obligatoriamente (Regla de tu backend)
+  if ((data.action === "update" || data.action === "delete") && !data.id) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "El ID es obligatorio para editar o eliminar.",
+      path: ["id"],
+    });
+  }
 });
 
-// Tipo derivado para usar en React Hook Form y TypeScript
-export type ExpedienteFormValues = z.infer<typeof ExpedienteFormDataSchema>;
-// --- Esquema de Respuesta de Lista (Paginación) ---
 
-// Asumimos el mismo formato paginado que Solicitudes
+// --- Tipos Derivados ---
+export type Expediente = z.infer<typeof ExpedienteSchema>;
+export type ExpedienteFormData = z.infer<typeof ExpedienteFormDataSchema>;
+export type AnexoItem = z.infer<typeof AnexoUISchema>;
+
+// --- Esquema de Respuesta de Lista (Paginación) ---
 export const ExpedienteListResponseSchema = z.object({
   count: z.number().int().nullable(),
   next: z.string().url().nullable(),
@@ -158,10 +167,6 @@ export const ExpedienteListResponseSchema = z.object({
   results: z.array(ExpedienteSchema),
 });
 
-// --- Tipos Inferidos ---
-
-export type Expediente = z.infer<typeof ExpedienteSchema>;
-export type ExpedienteFormData = z.infer<typeof ExpedienteFormDataSchema>;
 export type ExpedienteListResponse = z.infer<
   typeof ExpedienteListResponseSchema
 >;

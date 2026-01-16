@@ -8,6 +8,7 @@ import type { AxiosError } from "axios";
 import type { ZodType } from "zod";
 import api from "@/lib/api/config";
 import { handleApiError } from "@/lib/api/error-handler";
+import { toast } from "sonner";
 
 // Tu nuevo helper
 
@@ -43,6 +44,7 @@ export function useApiQuery<T>({
       } catch (error) {
         // Transformamos el error de DRF a un string legible
         const cleanMessage = handleApiError(error);
+        console.error(cleanMessage);
         throw new Error(cleanMessage);
       }
     },

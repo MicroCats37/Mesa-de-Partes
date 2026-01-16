@@ -34,7 +34,6 @@ export function useApiCreate<TData = unknown, TVariables = unknown>({
             "Content-Type": "multipart/form-data",
           }; //
         }
-
         const { data } = await api.post(url, payload, config); // //
         return schema ? schema.parse(data) : (data as TData); //
       } catch (error) {

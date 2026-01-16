@@ -194,8 +194,6 @@ export function ShellSolicitudes() {
             }}
           />
         </div>
-
-        {/* ORDENAMIENTO */}
         <div className="w-full md:w-auto">
           <Select
             value={ordering}
@@ -208,8 +206,6 @@ export function ShellSolicitudes() {
             <SelectContent>
               <SelectItem value="-fecha_creacion">Más recientes</SelectItem>
               <SelectItem value="fecha_creacion">Más antiguos</SelectItem>
-              <SelectItem value="expediente__id_publico">ID (Asc)</SelectItem>
-              <SelectItem value="-expediente__id_publico">ID (Desc)</SelectItem>
             </SelectContent>
           </Select>
         </div>

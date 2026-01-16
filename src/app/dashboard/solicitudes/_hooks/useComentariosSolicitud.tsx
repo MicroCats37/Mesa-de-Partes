@@ -7,7 +7,7 @@ import { useApiCreate } from "@/hooks/useApiCreate";
 /**
  * Hook refactorizado para crear comentarios.
  */
-export const usePostComentario = (solicitudId: number) => {
+export const usePostComentario = (solicitudId: string) => {
   const queryClient = useQueryClient();
 
   return useApiCreate<any, FormData>({

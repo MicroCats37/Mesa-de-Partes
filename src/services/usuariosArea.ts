@@ -4,11 +4,11 @@ import {
   PerfilUsuarioListResponseSchema,
 } from "@/schemas/auth";
 
-export function useFetchUsuariosPorArea(nombreArea: string | null) {
+export function useFetchUsuariosPorArea(slugArea: string | null) {
   return useApiQuery<PerfilUsuarioListResponse>({
-    queryKey: ["perfil-usuario", "area", nombreArea],
-    url: nombreArea
-      ? `/api/perfil-usuario/?area__nombre=${encodeURIComponent(nombreArea)}`
+    queryKey: ["perfil-usuario", "area", slugArea],
+    url: slugArea
+      ? `/api/perfil-usuario/?area__slug=${encodeURIComponent(slugArea)}`
       : null,
     schema: PerfilUsuarioListResponseSchema,
   });

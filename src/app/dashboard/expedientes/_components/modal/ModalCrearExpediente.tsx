@@ -8,7 +8,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Expediente, ExpedienteFormData } from "@/validations/expedientes";
-import ExpedienteForm from "../ExpedienteForm";
+import ExpedienteForm from "../forms/ExpedienteForm";
+
 
 interface ExpedienteModalProps {
   isOpen: boolean;
@@ -19,7 +20,7 @@ interface ExpedienteModalProps {
   isLoading?: boolean;
 }
 
-export default function ModalCrearExpediente({
+export default function ModalExpedienteForm({
   isOpen,
   onClose,
   expediente,
@@ -34,7 +35,7 @@ export default function ModalCrearExpediente({
       onClose();
     } catch (error) {
       // Si falla, no cerramos el modal para que el usuario corrija
-      console.error("Error en modal:", error);
+      console.error("Error", error);
     }
   };
 

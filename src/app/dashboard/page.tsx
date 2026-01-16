@@ -154,7 +154,7 @@ export default function DashboardPage() {
 
                   {/* Botón para ir a la Solicitud */}
                   <Link
-                    href={`/dashboard/solicitudes/${item.id_solicitud}`}
+                    href={`/dashboard/expedientes/${item.id_expediente}`}
                     className="text-xs border px-2 py-1 rounded hover:bg-accent"
                   >
                     Ver Solicitud

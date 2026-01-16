@@ -1,5 +1,8 @@
-import { describe } from "node:test";
 import { z } from "zod";
+
+// =================================================================
+// 1. AUTH & LOGIN (Sin 'cargo')
+// =================================================================
 
 export const LoginFormDataSchema = z.object({
   username: z.string(),
@@ -12,7 +15,7 @@ export const LoginResponseUserSchema = z.object({
   fullname: z.string(),
   rol: z.string(),
   email: z.email(),
-  cargo: z.string(),
+  // ❌ ELIMINADO: cargo: z.string(), (Según tu views.py)
 });
 
 export const LoginResponseSchema = z.object({
@@ -21,10 +24,18 @@ export const LoginResponseSchema = z.object({
   user: LoginResponseUserSchema,
 });
 
+// =================================================================
+// 2. USUARIO Y PERFIL (ME VIEW)
+// =================================================================
+
 export const UserPerfilSchema = z.object({
   id: z.number(),
-  cargo: z.string(),
-  area: z.string(),
+  // ❌ ELIMINADO: cargo: z.string(), 
+  area: z.object({ // Generalmente el serializador anidado devuelve un objeto, no string
+      id: z.number(),
+      nombre: z.string(),
+      slug: z.string().optional()
+  }).or(z.null()).optional(), 
 });
 
 export const UserSchema = z.object({
@@ -32,22 +43,19 @@ export const UserSchema = z.object({
   username: z.string(),
   fullname: z.string(),
   email: z.string(),
-  rol: z.string(),
-  perfil: UserPerfilSchema,
+  rol: z.string().nullable().optional(),
+  perfil: UserPerfilSchema.nullable().optional(),
   permisos: z.array(z.string()),
 });
 
-export type LoginUserData = z.infer<typeof LoginResponseUserSchema>;
-export type LoginFormDataType = z.infer<typeof LoginFormDataSchema>;
-export type LoginResponseType = z.infer<typeof LoginResponseSchema>;
-export type UserType = z.infer<typeof UserSchema>;
+// =================================================================
+// 3. PERFIL USUARIO CRUD (Sin 'cargo')
+// =================================================================
 
 export const PerfilUsuarioSchema = z.object({
-  id: z.number(),
   jefe: z.number().nullable(),
-  cargo: z.string(),
+  // ❌ ELIMINADO: cargo: z.string(), 
   user: z.object({
-    // ✅ Cambiar 'usuario' por 'user'
     id: z.number(),
     username: z.string(),
     first_name: z.string().optional(),
@@ -55,9 +63,9 @@ export const PerfilUsuarioSchema = z.object({
   }),
   area: z
     .object({
-      id: z.number(),
       nombre: z.string(),
       descripcion: z.string(),
+      slug: z.string()
     })
     .nullable(),
 });
@@ -69,7 +77,43 @@ export const PerfilUsuarioListResponseSchema = z.object({
   results: z.array(PerfilUsuarioSchema),
 });
 
+// =================================================================
+// 4. MIS SOLICITUDES (NUEVO - Basado en MisSolicitudesView)
+// =================================================================
+
+// Define aquí la forma básica de una solicitud en el resumen
+// (Basado en lo que devuelve ResumenSolicitudSerializer)
+export const ResumenSolicitudSchema = z.object({
+    id: z.number(),
+    codigo: z.string(),
+    asunto: z.string(),
+    estado: z.string(),
+    fecha_creacion: z.string(),
+    // Agrega otros campos que devuelva tu ResumenSolicitudSerializer
+});
+
+export const DetalleSolicitudesSchema = z.object({
+    cantidad: z.number(),
+    detalle: z.array(ResumenSolicitudSchema)
+});
+
+export const MisSolicitudesResponseSchema = z.object({
+    solicitudes_adjuntadas: DetalleSolicitudesSchema,
+    solicitud_asignado: DetalleSolicitudesSchema
+});
+
+
+// =================================================================
+// TIPOS INFERIDOS
+// =================================================================
+
+export type LoginUserData = z.infer<typeof LoginResponseUserSchema>;
+export type LoginFormDataType = z.infer<typeof LoginFormDataSchema>;
+export type LoginResponseType = z.infer<typeof LoginResponseSchema>;
+export type UserType = z.infer<typeof UserSchema>;
 export type PerfilUsuario = z.infer<typeof PerfilUsuarioSchema>;
-export type PerfilUsuarioListResponse = z.infer<
-  typeof PerfilUsuarioListResponseSchema
->;
+export type PerfilUsuarioListResponse = z.infer<typeof PerfilUsuarioListResponseSchema>;
+
+// Tipos para el Dashboard
+export type ResumenSolicitud = z.infer<typeof ResumenSolicitudSchema>;
+export type MisSolicitudesResponse = z.infer<typeof MisSolicitudesResponseSchema>;
