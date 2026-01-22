@@ -27,14 +27,9 @@ export const GLOBAL_PERMISSIONS = {
       canEditEstado: true,
       canEditFinalizado: false,
       canEditUsuarioAsignado: true,
-      canEditUsuariosAdjuntados: false,
+      canEditUsuariosAdjuntados: true,
       canEditEvidencia: false,
     } as SolicitudPermissions,
-
-    ExpedienteCrear: {
-      canCreateName: true,
-      canEditFecha: true,
-    },
   },
 
   // ROL: Encargado de Área

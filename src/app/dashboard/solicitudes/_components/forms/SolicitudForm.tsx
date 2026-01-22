@@ -146,29 +146,54 @@ export default function SolicitudForm({
   // ===========================================================================
   const handleSubmit: SubmitHandler<SolicitudFormValues> = async (values) => {
     try {
-      // A. Clonamos valores para transformar (evita mutar el original de react-hook-form)
-      // Usamos 'any' temporalmente para la flexibilidad de transformación, 
-      // pero partimos de un objeto tipado.
+      // A. Partimos de los valores del formulario
       const payloadData: any = { ...values };
 
-      // B. Procesar Anexos (Lógica de Negocio)
-      // Transforma la lista UI compleja a la lista limpia [{action, file, descripcion}]
-      if (permissions.canEditEvidencia && values.anexos && values.anexos.length > 0) {
-        payloadData.anexos = prepareAnexosPayload(values.anexos);
-      } else {
-        // Si no hay permisos o está vacío, no enviamos nada o vaciamos si es necesario
-        // Depende de tu regla de negocio. Aquí lo dejamos limpio.
-        if (!isEditing) payloadData.anexos = [];
+      // B. LIMPIEZA POR PERMISOS 
+      // Si el permiso es falso, quitamos la clave del objeto para no enviarla.
+
+      // 1. Estado y Finalización
+      if (!permissions.canEditEstado) {
+        delete payloadData.estado;
       }
 
-      // C. Procesar Usuarios Adjuntados (Lógica de Arrays Vacíos)
-      if (permissions.canEditUsuariosAdjuntados) {
-         // Si es array vacío, aseguramos que viaje como [] real.
-         if (values.usuarios_adjuntados?.length === 0) {
-             payloadData.usuarios_adjuntados = []; 
-         }
+      if (!permissions.canEditFinalizado) {
+        delete payloadData.finalizado;
       }
+
+      // 2. Usuario Principal
+      if (!permissions.canEditUsuarioAsignado) {
+        delete payloadData.usuario_asignado;
+      }
+
+      // 3. Colaboradores (Usuarios Adjuntados)
+      if (!permissions.canEditUsuariosAdjuntados) {
+        delete payloadData.usuarios_adjuntados;
+      } else {
+        // Si tiene permiso pero está vacío, aseguramos el array para el backend
+        if (values.usuarios_adjuntados?.length === 0) {
+          payloadData.usuarios_adjuntados = [];
+        }
+      }
+
+      // 4. Procesar Anexos (Solo si tiene permiso)
+      if (permissions.canEditEvidencia) {
+        // Transformamos la lista UI a la lista limpia [{action, file, descripcion}]
+        payloadData.anexos = prepareAnexosPayload(values.anexos || []);
+      } else {
+        // Si no tiene permiso, quitamos el campo totalmente
+        delete payloadData.anexos;
+      }
+
+      // C. El Expediente es de solo lectura, pero suele ser necesario enviarlo 
+      // en la creación. En actualización podrías borrarlo si el backend no lo permite cambiar.
+      if (isEditing) {
+        delete payloadData.expediente;
+      }
+
+      // D. Construcción Automática (FormData + JSON Tokenizado)
       const finalPayload = buildApiPayload(payloadData);
+      
       await onSave(finalPayload as any);
       
     } catch (error) {
@@ -176,7 +201,6 @@ export default function SolicitudForm({
       toast.error("Error al procesar la solicitud.");
     }
   };
-
   const expedienteDisplayText = 
     expedienteBase?.id_publico || 
     (solicitud?.expediente as any)?.id_publico || 
