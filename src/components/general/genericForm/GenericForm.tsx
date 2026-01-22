@@ -3,12 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import type React from "react";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  type DefaultValues,
   type FieldValues,
+  type UseFormReturn,
   useForm,
-  UseFormReturn,
-  DefaultValues,
 } from "react-hook-form";
 import type z from "zod";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
-import { 
-  type FormSection, 
-  GenericInput, 
-  SectionWrapperProps, 
-  FormField, 
-  FieldWrapperProps 
+import {
+  type FieldWrapperProps,
+  type FormField,
+  type FormSection,
+  GenericInput,
+  type SectionWrapperProps,
 } from "./GenericInput";
 
 // =====================================================================
@@ -33,7 +33,11 @@ import {
 // =====================================================================
 
 // 1. Ghost (Invisible): Para formularios planos/simples
-const GhostWrapper: React.FC<SectionWrapperProps> = ({ children, title, className }) => (
+const GhostWrapper: React.FC<SectionWrapperProps> = ({
+  children,
+  title,
+  className,
+}) => (
   <div className={`w-full ${className || ""}`}>
     {title && <h3 className="text-lg font-semibold mb-4">{title}</h3>}
     {children}
@@ -41,8 +45,12 @@ const GhostWrapper: React.FC<SectionWrapperProps> = ({ children, title, classNam
 );
 
 // 2. Card (Estándar): Diseño con borde y sombra
-const CardWrapper: React.FC<SectionWrapperProps> = ({ 
-  children, title, description, icon: Icon, className 
+const CardWrapper: React.FC<SectionWrapperProps> = ({
+  children,
+  title,
+  description,
+  icon: Icon,
+  className,
 }) => (
   <div className={`border rounded-xl p-5 bg-card shadow-sm ${className || ""}`}>
     <div className="flex flex-col gap-1 mb-4 pb-2 border-b">
@@ -54,7 +62,9 @@ const CardWrapper: React.FC<SectionWrapperProps> = ({
         )}
         <h3 className="font-semibold text-lg tracking-tight">{title}</h3>
       </div>
-      {description && <p className="text-sm text-muted-foreground ml-1">{description}</p>}
+      {description && (
+        <p className="text-sm text-muted-foreground ml-1">{description}</p>
+      )}
     </div>
     {children}
   </div>
@@ -65,19 +75,19 @@ const CardWrapper: React.FC<SectionWrapperProps> = ({
 // =====================================================================
 
 type CustomFieldRenderer<T extends FieldValues> = (
-  methods: UseFormReturn<T>
+  methods: UseFormReturn<T>,
 ) => React.ReactNode;
 
 export interface GenericFormProps<T extends FieldValues> {
   // A. DATOS (Modo Automático)
   formSections?: FormSection[]; // Estructura compleja
-  fields?: FormField[];         // Estructura simple (plana)
+  fields?: FormField[]; // Estructura simple (plana)
 
   // B. CONTROL LÓGICO
   schema: z.ZodType<T, any, any>;
   onSubmit: (data: T) => any | Promise<any>;
   initialData?: DefaultValues<T>;
-  
+
   // C. PERSONALIZACIÓN UI (Modo Híbrido)
   title?: string;
   description?: string;
@@ -86,17 +96,18 @@ export interface GenericFormProps<T extends FieldValues> {
   onCancel?: () => void;
   isLoading?: boolean;
   activateSubmitButton?: boolean;
-  
+
   // Inyecciones UI (Wrappers y Custom Footer)
   globalSectionWrapper?: React.ComponentType<SectionWrapperProps>; // Cambia todas las Cards
-  globalFieldWrapper?: React.ComponentType<FieldWrapperProps>;     // Cambia todos los Inputs
-  renderFooter?: (props: {                                         // Cambia los botones
+  globalFieldWrapper?: React.ComponentType<FieldWrapperProps>; // Cambia todos los Inputs
+  renderFooter?: (props: {
+    // Cambia los botones
     isSubmitting: boolean;
     onCancel?: () => void;
     onSubmit: () => void;
     methods: UseFormReturn<T>;
   }) => React.ReactNode;
-  
+
   formClassName?: string; // Clases para el tag <form>
 
   // D. CONTROL TOTAL (Modo Manual)
@@ -127,7 +138,7 @@ export const GenericForm = <T extends FieldValues>({
   customFields = {},
   isLoading = false,
   activateSubmitButton = true,
-  
+
   // Custom injections
   globalSectionWrapper,
   globalFieldWrapper,
@@ -135,7 +146,6 @@ export const GenericForm = <T extends FieldValues>({
   formClassName,
   children, // Render prop para modo manual
 }: GenericFormProps<T>) => {
-
   // 1. NORMALIZACIÓN (Solo importa si NO usamos 'children')
   const { normalizedSections, allFieldsFlat } = useMemo(() => {
     // Si estamos en modo manual total (children), solo necesitamos una lista plana para validación básica
@@ -159,9 +169,13 @@ export const GenericForm = <T extends FieldValues>({
 
   // Rellenamos defaults basados en configuración si no existen en initialData
   allFieldsFlat.forEach((field) => {
-    // @ts-ignore
-    if (defaultValues && !(field.name in defaultValues) && field.defaultValue !== undefined) {
-      // @ts-ignore
+
+    if (
+      defaultValues &&
+      !(field.name in defaultValues) &&
+      field.defaultValue !== undefined
+    ) {
+  
       defaultValues[field.name] =
         field.type === "radio" || field.type === "select"
           ? String(field.defaultValue)
@@ -205,25 +219,31 @@ export const GenericForm = <T extends FieldValues>({
     for (const key in data) {
       // Buscamos la config del campo (si existe en modo automático)
       const fieldConfig = allFieldsFlat.find((f) => f.name === key);
-      
+
       // Si no hay config (modo manual total sin fields definidos), pasamos el dato crudo
       if (!fieldConfig) {
-          processedData[key] = data[key];
-          continue;
+        processedData[key] = data[key];
+        continue;
       }
 
       if (fieldConfig.type === "custom") {
         processedData[key] = data[key];
         continue;
       }
-      
+
       if (fieldConfig.type === "number") {
-        processedData[key] = data[key] === null || data[key] === "" ? undefined : Number(data[key]);
+        processedData[key] =
+          data[key] === null || data[key] === ""
+            ? undefined
+            : Number(data[key]);
       } else if (fieldConfig.type === "checkbox") {
         processedData[key] = Boolean(data[key]);
-      } else if (fieldConfig.type === "radio" || fieldConfig.type === "select") {
+      } else if (
+        fieldConfig.type === "radio" ||
+        fieldConfig.type === "select"
+      ) {
         const optionValue = fieldConfig.options?.find(
-          (opt) => String(opt.value) === String(data[key])
+          (opt) => String(opt.value) === String(data[key]),
         )?.value;
         processedData[key] = optionValue ?? data[key];
       } else {
@@ -241,7 +261,8 @@ export const GenericForm = <T extends FieldValues>({
   };
 
   const isLocked = isSubmitting || isLoading;
-  const onSubmitFn = handleSubmit(handleFormSubmit);
+  const onSubmitFn = handleSubmit(handleFormSubmit,(errors) => console.error("🔥 Error de validación Zod:", errors)
+  );
 
   // -------------------------------------------------------------------
   // RENDERIZADO
@@ -254,15 +275,17 @@ export const GenericForm = <T extends FieldValues>({
       <Form {...methods}>
         <form onSubmit={onSubmitFn} className={formClassName}>
           {submissionMessage && (
-             <div className={`p-4 mb-4 rounded-md font-medium text-sm ${submissionMessage.type === "success" ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"}`}>
-                {submissionMessage.message}
-             </div>
+            <div
+              className={`p-4 mb-4 rounded-md font-medium text-sm ${submissionMessage.type === "success" ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"}`}
+            >
+              {submissionMessage.message}
+            </div>
           )}
-          
+
           {children({
             methods,
             isSubmitting: isLocked,
-            onSubmit: onSubmitFn
+            onSubmit: onSubmitFn,
           })}
         </form>
       </Form>
@@ -273,7 +296,12 @@ export const GenericForm = <T extends FieldValues>({
   const DefaultFooter = (
     <div className="flex justify-end gap-4 mt-6">
       {onCancel && (
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isLocked}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={isLocked}
+        >
           {cancelButtonText}
         </Button>
       )}
@@ -296,18 +324,25 @@ export const GenericForm = <T extends FieldValues>({
       )}
       <CardContent className="px-0 gap-2">
         <Form {...methods}>
-          <form onSubmit={onSubmitFn} className={`space-y-6 ${formClassName || ""}`}>
-            
+          <form
+            onSubmit={onSubmitFn}
+            className={`space-y-6 ${formClassName || ""}`}
+          >
             {submissionMessage && (
-               <div className={`p-4 rounded-md font-medium text-sm ${submissionMessage.type === "success" ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"}`}>
-                  {submissionMessage.message}
-               </div>
+              <div
+                className={`p-4 rounded-md font-medium text-sm ${submissionMessage.type === "success" ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"}`}
+              >
+                {submissionMessage.message}
+              </div>
             )}
 
             <fieldset disabled={isLocked} className="space-y-6">
               {normalizedSections.map((section, idx) => {
                 // Prioridad Wrapper: Global -> Sección -> Default (Card/Ghost)
-                const Container = globalSectionWrapper || section.wrapper || (formSections ? CardWrapper : GhostWrapper);
+                const Container =
+                  globalSectionWrapper ||
+                  section.wrapper ||
+                  (formSections ? CardWrapper : GhostWrapper);
 
                 return (
                   <Container
@@ -321,11 +356,14 @@ export const GenericForm = <T extends FieldValues>({
                       {section.fields.map((field) => {
                         // Custom Fields
                         if (customFields[field.name]) {
-                           return (
-                             <div key={field.name} className={`w-full ${field.containerClassName || "col-span-12"}`}>
-                               {customFields[field.name](methods)}
-                             </div>
-                           );
+                          return (
+                            <div
+                              key={field.name}
+                              className={`w-full ${field.containerClassName || "col-span-12"}`}
+                            >
+                              {customFields[field.name](methods)}
+                            </div>
+                          );
                         }
                         // Generic Inputs
                         return (
@@ -335,7 +373,7 @@ export const GenericForm = <T extends FieldValues>({
                             register={register as any}
                             control={control as any}
                             errors={errors}
-                            FieldWrapper={globalFieldWrapper} 
+                            FieldWrapper={globalFieldWrapper}
                           />
                         );
                       })}
@@ -346,13 +384,14 @@ export const GenericForm = <T extends FieldValues>({
             </fieldset>
 
             {/* Footer Dinámico: O custom, o default */}
-            {renderFooter ? renderFooter({
-                isSubmitting: isLocked,
-                onCancel,
-                onSubmit: onSubmitFn,
-                methods,
-              }) : DefaultFooter}
-
+            {renderFooter
+              ? renderFooter({
+                  isSubmitting: isLocked,
+                  onCancel,
+                  onSubmit: onSubmitFn,
+                  methods,
+                })
+              : DefaultFooter}
           </form>
         </Form>
       </CardContent>

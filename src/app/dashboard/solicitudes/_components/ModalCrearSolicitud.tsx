@@ -7,11 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-import { SolicitudFormData } from "@/validations/solicitudes";
-import { LoginUserData } from "@/schemas/auth";
-import SolicitudForm from "./forms/SolicitudForm";
+import type { LoginUserData } from "@/schemas/auth";
 import { formDataToObject } from "../../expedientes/_components/ShellExpedientes";
+import SolicitudForm from "./forms/SolicitudForm";
+import { SolicitudCreateFormData, SolicitudUpdateFormData } from "@/validations/solicitudes";
+import { Solicitud } from "@/validations/expedientes";
 
 interface SolicitudModalProps {
   isOpen: boolean;
@@ -20,8 +20,8 @@ interface SolicitudModalProps {
   // Puede venir un expediente para crear...
   expediente: { id: string; id_publico: string } | null;
   // ...O una solicitud existente para editar
-  solicitud?: any | null; 
-  onSave: (data: SolicitudFormData) => Promise<void>;
+  solicitud?: any | null;
+  onSave: (data: FormData) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -34,8 +34,7 @@ export default function ModalSolicitudForm({
   onSave,
   isLoading = false,
 }: SolicitudModalProps) {
-  
-  const handleSave = async (formData: SolicitudFormData) => {
+  const handleSave = async (formData: FormData) => {
     try {
       await onSave(formData);
       onClose();
@@ -45,8 +44,8 @@ export default function ModalSolicitudForm({
   };
 
   const isEditing = !!solicitud;
-  const title = isEditing 
-    ? `Editar Solicitud ${solicitud.id_publico || ""}` 
+  const title = isEditing
+    ? `Editar Solicitud ${solicitud.id_publico || ""}`
     : `Nueva Solicitud - Expediente ${expediente?.id_publico || ""}`;
 
   return (
@@ -65,7 +64,7 @@ export default function ModalSolicitudForm({
           // Pasamos ambos, el form decidirá cuál usar en el adaptador
           currentUser={currentUser}
           solicitud={solicitud}
-          expedienteBase={expediente} 
+          expedienteBase={expediente}
           onSave={handleSave}
           onCancel={onClose}
           isLoading={isLoading}

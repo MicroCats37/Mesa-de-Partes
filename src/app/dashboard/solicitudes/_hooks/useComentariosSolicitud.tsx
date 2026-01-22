@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useApiCreate } from "@/hooks/useApiCreate";
+import { ComentarioCreateForm, ComentarioFormCreateSchema, ComentarioType } from "@/validations/solicitudes";
 
 /**
  * Hook refactorizado para crear comentarios.
@@ -10,7 +11,7 @@ import { useApiCreate } from "@/hooks/useApiCreate";
 export const usePostComentario = (solicitudId: string) => {
   const queryClient = useQueryClient();
 
-  return useApiCreate<any, FormData>({
+  return useApiCreate<ComentarioType, FormData>({
     url: `/api/comentarios-solicitud/`,
     options: {
       onSuccess: () => {

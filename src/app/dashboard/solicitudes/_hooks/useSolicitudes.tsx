@@ -10,10 +10,9 @@ import { useApiUpdate } from "@/hooks/useApiUpdate";
 
 import {
   type SolicitudCard,
-
-  SolicitudFormData,
-
   SolicitudCardSchema,
+  SolicitudCreateFormData,
+  SolicitudUpdateFormData,
 
 } from "@/validations/solicitudes";
 
@@ -162,7 +161,7 @@ export const useFetchSolicitudesAdjuntadas = (
 
 export const useCreateSolicitud = () => {
   const invalidate = useSolicitudInvalidator();
-  return useApiCreate<SolicitudCard, FormData | SolicitudFormData>({
+  return useApiCreate<SolicitudCard, FormData | SolicitudCreateFormData>({
     url: "/api/solicitudes/",
 
     options: {
@@ -177,7 +176,7 @@ export const useCreateSolicitud = () => {
 
 export const useUpdateSolicitud = () => {
   const invalidate = useSolicitudInvalidator();
-  return useApiUpdate<SolicitudCard, FormData | SolicitudFormData>({
+  return useApiUpdate<SolicitudCard, FormData | SolicitudUpdateFormData>({
     baseUrl: "/api/solicitudes",
     method: "PATCH",
     //schema: SolicitudCardSchema,

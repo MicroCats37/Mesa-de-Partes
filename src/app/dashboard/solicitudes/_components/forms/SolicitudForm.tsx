@@ -1,38 +1,42 @@
 "use client";
 
-import { useMemo } from "react";
-import { toast } from "sonner";
-import { SubmitHandler } from "react-hook-form";
 import { Lock } from "lucide-react";
-import { Label } from "@/components/ui/label";
-
-// --- ZOD & TYPES ---
-import { 
-  SolicitudFormSchema, 
-  SolicitudBaseSchema, 
-  SolicitudFormData, 
-  Solicitud 
-} from "@/validations/solicitudes";
-
-// --- AUTH & PERMISOS ---
-import { LoginUserData } from "@/schemas/auth";
-import { getFormPermissions } from "@/lib/FormsPermissions"; 
-
-// --- UTILS ---
-import { buildAnexosFormData } from "@/utils/FormPermissions/FormAnexos/formDataBuilder";
- 
+import { useEffect, useMemo, useState } from "react";
+import type { SubmitHandler } from "react-hook-form";
+import { toast } from "sonner";
 
 // --- COMPONENTS ---
 import { GenericForm } from "@/components/general/genericForm/GenericForm";
-import { FieldWrapperProps } from "@/components/general/genericForm/GenericInput";
-import { useSolicitudUI } from "../../_hooks/useSolicitudUI";
-import { AnexosManager } from "./AnexosManager";
+import type { FieldWrapperProps } from "@/components/general/genericForm/GenericInput";
+import { Label } from "@/components/ui/label";
 import { SmartUserSelect } from "./SmartUserSelect";
+import { AnexosManager } from "@/components/general/anexos/AnexosManager";
+import { SmartEstadoSelect } from "./SmartEstadoSelect";
 import { SmartCollaboratorsSelect } from "./SmartCollaboratorsSelect";
 
+// --- AUTH & PERMISOS ---
+import { getFormPermissions } from "@/lib/FormsPermissions";
+import type { LoginUserData } from "@/schemas/auth";
+
+// --- UTILS (NUEVO SISTEMA) ---
+ // Tu limpiador lógico
+import { useSolicitudUI } from "../../_hooks/useSolicitudUI";
+
+// --- ZOD & TYPES ---
+import {
+  SolicitudCreateSchema,
+  SolicitudUpdateSchema,
+  type SolicitudCreateFormData,
+  type SolicitudUpdateFormData
+} from "@/validations/solicitudes";
+import { prepareAnexosPayload } from "@/utils/FormPermissions/FormAnexos/formDataBuilderRoot";
+import { buildApiPayload } from "@/utils/root";
+
+// Unión de tipos del Formulario (UI)
+type SolicitudFormValues = SolicitudCreateFormData | SolicitudUpdateFormData;
 
 // =====================================================================
-// WRAPPER DE ESTILO (Local)
+// WRAPPER DE ESTILO LOCAL
 // =====================================================================
 const LocalMaterialFieldWrapper = ({ children, field, error, labelId }: FieldWrapperProps) => (
   <div className={`relative pt-5 ${field.containerClassName || "col-span-12"}`}>
@@ -61,10 +65,11 @@ const LocalMaterialFieldWrapper = ({ children, field, error, labelId }: FieldWra
 );
 
 interface SolicitudFormProps {
-  solicitud?: Solicitud | null;
+  solicitud?: any; 
   expedienteBase?: { id: string; id_publico: string } | null;
-  currentUser: LoginUserData; 
-  onSave: (formData: SolicitudFormData) => Promise<void>;
+  currentUser: LoginUserData;
+  // Aceptamos FormData o el Objeto original según lo que retorne el builder
+  onSave: (payload: FormData ) => Promise<void>; 
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -75,95 +80,111 @@ export default function SolicitudForm({
   currentUser,
   onSave,
   onCancel,
-  isLoading
+  isLoading,
 }: SolicitudFormProps) {
+  
+  // 1. ESTADO "EN VIVO"
+  const [liveUser, setLiveUser] = useState<any>(null);
 
-  // 1. DETECCIÓN DE MODO Y PERMISOS
+  // 2. Detectar Modo
   const { isEditing, permissions } = useMemo(() => {
     const editing = !!solicitud;
     const formAction = editing ? "SolicitudActualizar" : "SolicitudCrear";
     const perms = getFormPermissions(currentUser.rol, formAction as any);
-
     return { isEditing: editing, permissions: perms };
   }, [solicitud, currentUser.rol]);
 
-  // 2. UI DINÁMICA
-  const dynamicFormSections = useSolicitudUI(permissions,currentUser.rol);
+  // 3. Selección del Schema
+  const currentSchema = isEditing ? SolicitudUpdateSchema : SolicitudCreateSchema;
+  
+  // 4. UI Section
+  const dynamicFormSections = useSolicitudUI(permissions, currentUser.rol);
 
-  // 3. ADAPTADOR DE DATOS
+  // 5. Datos Iniciales
   const initialData = useMemo(() => {
-    const defaults = SolicitudBaseSchema.parse({});
+    const defaults = {
+      usuario_asignado: null,
+      usuarios_adjuntados: [],
+      anexos: [],
+      finalizado: false,
+      estado: "EN_GESTION_MP",
+      expediente: "", 
+    };
 
-    // MODO EDICIÓN
     if (isEditing && solicitud) {
       return {
         ...defaults,
-        // Al editar, recuperamos el ID pero recuerda que NO se enviará
-        expediente: String(expedienteBase?.id),
-        
+        expediente: String(expedienteBase!.id),
         usuario_asignado: solicitud.usuario_asignado?.id || null,
+        // Mapeo seguro de IDs
         usuarios_adjuntados: solicitud.usuarios_adjuntados?.map((u: any) => u.usuario?.id || u.id || u) || [],
         estado: solicitud.estado,
         finalizado: solicitud.finalizado,
-        anexos: solicitud.anexos?.map((a: any) => ({ ...a, action: "update" })) || []
+        // Transformar anexos del backend a formato UI (action: none)
+        anexos: solicitud.anexos?.map((a: any) => ({ 
+            id: a.id,
+            descripcion: a.descripcion,
+            file: a.archivo_anexo, // URL string
+            action: "none"
+        })) || [],
       };
     }
 
-    // MODO CREACIÓN
     if (expedienteBase) {
-      return { 
-        ...defaults, 
-        expediente: String(expedienteBase.id),
-        estado: "EN_GESTION_MP" 
+      return {
+        ...defaults,
+        expediente: String(expedienteBase.id), 
+        estado: "EN_GESTION_MP",
       };
     }
+   
     return defaults;
   }, [isEditing, solicitud, expedienteBase]);
 
-  // 4. SUBMIT HANDLER (LÓGICA CORREGIDA AQUÍ)
-  const handleSubmit: SubmitHandler<SolicitudFormData> = async (values) => {
+  // ===========================================================================
+  // 6. EL NUEVO SUBMIT REFACTORIZADO (Limpio y Robusto)
+  // ===========================================================================
+  const handleSubmit: SubmitHandler<SolicitudFormValues> = async (values) => {
     try {
-      const formData = new FormData();
+      // A. Clonamos valores para transformar (evita mutar el original de react-hook-form)
+      // Usamos 'any' temporalmente para la flexibilidad de transformación, 
+      // pero partimos de un objeto tipado.
+      const payloadData: any = { ...values };
 
-      // REGLA 1: Expediente
-      // Solo se envía si estamos CREANDO (!isEditing).
-      // Si estamos editando, NO se envía para evitar errores de validación o intentos de cambio de padre.
-      if (!isEditing && values.expediente) {
-        formData.append("expediente", String(values.expediente));
-      }
-
-      // REGLA 2: Filtrado por Permisos (El resto sigue igual)
-      
-      if (permissions.canEditUsuarioAsignado && values.usuario_asignado) {
-        formData.append("usuario_asignado", String(values.usuario_asignado));
-      }
-
-      if (permissions.canEditEstado && values.estado) {
-        formData.append("estado", values.estado);
-      }
-
-      if (permissions.canEditFinalizado && values.finalizado !== undefined) {
-        formData.append("finalizado", String(values.finalizado));
-      }
-
-      if (permissions.canEditUsuariosAdjuntados && values.usuarios_adjuntados) {
-        values.usuarios_adjuntados.forEach(id => formData.append("usuarios_adjuntados", String(id)));
-      }
-
+      // B. Procesar Anexos (Lógica de Negocio)
+      // Transforma la lista UI compleja a la lista limpia [{action, file, descripcion}]
       if (permissions.canEditEvidencia && values.anexos && values.anexos.length > 0) {
-        buildAnexosFormData(formData, values.anexos, "anexos");
+        payloadData.anexos = prepareAnexosPayload(values.anexos);
+      } else {
+        // Si no hay permisos o está vacío, no enviamos nada o vaciamos si es necesario
+        // Depende de tu regla de negocio. Aquí lo dejamos limpio.
+        if (!isEditing) payloadData.anexos = [];
       }
 
-      await onSave(formData as unknown as SolicitudFormData);
+      // C. Procesar Usuarios Adjuntados (Lógica de Arrays Vacíos)
+      if (permissions.canEditUsuariosAdjuntados) {
+         // Si es array vacío, aseguramos que viaje como [] real.
+         if (values.usuarios_adjuntados?.length === 0) {
+             payloadData.usuarios_adjuntados = []; 
+         }
+      }
+      const finalPayload = buildApiPayload(payloadData);
+      await onSave(finalPayload as any);
+      
     } catch (error) {
-      console.error("Error submit solicitud:", error);
+      console.error("Error crítico submit solicitud:", error);
       toast.error("Error al procesar la solicitud.");
     }
   };
 
+  const expedienteDisplayText = 
+    expedienteBase?.id_publico || 
+    (solicitud?.expediente as any)?.id_publico || 
+    "Sin Vinculación";
+
   return (
-    <GenericForm<SolicitudFormData>
-      schema={SolicitudFormSchema}
+    <GenericForm<SolicitudFormValues>
+      schema={currentSchema}
       initialData={initialData}
       formSections={dynamicFormSections}
       globalFieldWrapper={LocalMaterialFieldWrapper}
@@ -171,9 +192,55 @@ export default function SolicitudForm({
       onCancel={onCancel}
       isLoading={isLoading}
       submitButtonText={isEditing ? "Guardar Cambios" : "Crear Solicitud"}
-
+      
       customFields={{
-        // 1. ANEXOS
+        // A. ESTADO
+        estado: (methods) => (
+          <div className="col-span-12 md:col-span-6">
+            <SmartEstadoSelect
+              control={methods.control}
+              name="estado"
+              label="Estado Actual"
+              rol={currentUser.rol}
+              disabled={!permissions.canEditEstado}
+              usuarioAsignado={liveUser || solicitud?.usuario_asignado} 
+            />
+          </div>
+        ),
+
+        // B. USUARIO ASIGNADO
+        usuario_asignado: (methods) => (
+          <div className="col-span-12 md:col-span-6">
+            <SmartUserSelect
+              control={methods.control}
+              name="usuario_asignado"
+              label="Usuario Principal"
+              disabled={!permissions.canEditUsuarioAsignado}
+              onUserSelect={(user) => setLiveUser(user)} 
+            />
+          </div>
+        ),
+
+        // C. EXPEDIENTE
+        expediente: (methods) => (
+          <LocalMaterialFieldWrapper
+            field={{ name: "expediente", label: "Expediente Vinculado" } as any}
+            labelId="expediente"
+            error={!isEditing ? (methods.formState.errors as any).expediente : undefined}
+          >
+            <input type="hidden" {...methods.register("expediente")} />
+            <div className="flex items-center h-10 w-full border-b border-slate-200 bg-slate-50/50 px-0 text-sm cursor-not-allowed">
+              <div className="mr-2 text-muted-foreground">
+                <Lock className="h-3.5 w-3.5" />
+              </div>
+              <span className="font-semibold text-foreground tracking-wide">
+                {expedienteDisplayText}
+              </span>
+            </div>
+          </LocalMaterialFieldWrapper>
+        ),
+
+        // D. ANEXOS (Gestor Visual)
         anexos: (methods) => {
           const currentAnexos = methods.watch("anexos") || [];
           return (
@@ -183,60 +250,24 @@ export default function SolicitudForm({
               ) : (
                 <div className="p-4 border border-dashed rounded bg-muted/20 text-center text-muted-foreground text-sm">
                   {currentAnexos.length > 0
-                    ? "Tiene archivos adjuntos pero no tiene permiso para editarlos."
-                    : "No hay evidencias adjuntas y no tiene permiso para agregar."}
+                    ? `Hay ${currentAnexos.length} archivos adjuntos.`
+                    : "Sin evidencias y sin permiso para editar."}
                 </div>
               )}
             </div>
           );
         },
 
-        // 2. EXPEDIENTE (Visualmente Bloqueado)
-        expediente: (methods) => {
-          const displayText =
-            expedienteBase?.id_publico ||
-            "Sin Vinculación";
-
-          return (
-            <LocalMaterialFieldWrapper
-              field={{ name: "expediente", label: "Expediente Vinculado" } as any}
-              labelId="expediente"
-              error={methods.formState.errors.expediente}
-            >
-              <input type="hidden" {...methods.register("expediente")} />
-              <div className="flex items-center h-10 w-full border-b border-slate-200 bg-slate-50/50 px-0 text-sm cursor-not-allowed">
-                <div className="mr-2 text-muted-foreground">
-                  <Lock className="h-3.5 w-3.5" />
-                </div>
-                <span className="font-semibold text-foreground tracking-wide">
-                  {displayText}
-                </span>
-              </div>
-            </LocalMaterialFieldWrapper>
-          );
-        },
-
-        // 3. USUARIO ASIGNADO
-        usuario_asignado: () => (
-          <div className="col-span-12 md:col-span-6">
-            <SmartUserSelect
-              name="usuario_asignado"
-              label="Usuario Principal"
-              disabled={!permissions.canEditUsuarioAsignado}
-            />
-          </div>
-        ),
-
-        // 4. COLABORADORES
+        // E. COLABORADORES
         usuarios_adjuntados: () => (
           <div className="col-span-12 md:col-span-6">
             <SmartCollaboratorsSelect
               name="usuarios_adjuntados"
-              label="Colaboradores"
+              label="Usuarios Adjuntados"
               disabled={!permissions.canEditUsuariosAdjuntados}
             />
           </div>
-        )
+        ),
       }}
     />
   );

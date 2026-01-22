@@ -6,7 +6,10 @@ import { ChevronLeft, ChevronRight, Frown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { LoginUserData } from "@/schemas/auth";
-import type { Solicitud, SolicitudCard as SolicitudCardType } from "@/validations/solicitudes";
+import type {
+  Solicitud,
+  SolicitudCard as SolicitudCardType,
+} from "@/validations/solicitudes";
 import { SolicitudCard } from "./SolicitudCard";
 
 /**

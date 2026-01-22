@@ -3,10 +3,10 @@
 // =========================================================
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SolicitudCard } from "@/validations/solicitudes";
-import { useMemo } from "react";
 import { Paperclip } from "lucide-react";
+import { useMemo } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import type { SolicitudCard } from "@/validations/solicitudes";
 
 // Tipo auxiliar para el árbol de comentarios
 type ComentarioTree = SolicitudCard["comentarios"][0] & {
@@ -33,7 +33,7 @@ export function CommentThread({
     // Construir jerarquía
     comentarios.forEach((c) => {
       const node = map.get(String(c.id));
-      
+
       // Verificamos si tiene padre (y que no sea null/undefined)
       if (c.parent) {
         // Buscamos al padre usando el ID como string
@@ -41,8 +41,8 @@ export function CommentThread({
         if (parent && node) {
           parent.children.push(node);
         } else if (node) {
-            // Si tiene padre pero no lo encontramos en la lista (caso borde), lo tratamos como raíz
-            roots.push(node);
+          // Si tiene padre pero no lo encontramos en la lista (caso borde), lo tratamos como raíz
+          roots.push(node);
         }
       } else if (node) {
         roots.push(node);
@@ -112,23 +112,22 @@ function CommentItem({
           </div>
 
           {/* Archivos adjuntos al comentario */}
-          {comment.anexos &&
-            comment.anexos.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {comment.anexos.map((file) => (
-                  <a
-                    key={file.id}
-                    href={file.archivo_anexo} // Asegúrate que tu tipo tenga esta propiedad
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1.5 text-[10px] font-medium text-primary bg-primary/5 border border-primary/10 px-2 py-1 rounded hover:bg-primary/10 transition-colors"
-                  >
-                    <Paperclip className="w-3 h-3" />
-                    {file.descripcion || "Adjunto"}
-                  </a>
-                ))}
-              </div>
-            )}
+          {comment.anexos && comment.anexos.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {comment.anexos.map((file) => (
+                <a
+                  key={file.id}
+                  href={file.archivo_anexo} // Asegúrate que tu tipo tenga esta propiedad
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 text-[10px] font-medium text-primary bg-primary/5 border border-primary/10 px-2 py-1 rounded hover:bg-primary/10 transition-colors"
+                >
+                  <Paperclip className="w-3 h-3" />
+                  {file.descripcion || "Adjunto"}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

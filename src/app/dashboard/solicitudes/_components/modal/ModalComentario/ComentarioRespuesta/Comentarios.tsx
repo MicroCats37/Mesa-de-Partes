@@ -10,20 +10,19 @@ import {
   Reply,
 } from "lucide-react";
 import { useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-
+import { getUserName } from "@/utils/functions/getUserName";
 import {
-  formatFechaComentario,
   type CommentNode,
+  formatFechaComentario,
 } from "../ModalComentarioSolicitud";
 import { ReplyForm } from "./Respuesta";
-import { getUserName } from "@/utils/functions/getUserName";
 
 interface CommentThreadProps {
   finalizado: boolean;
@@ -41,13 +40,15 @@ export const CommentThread = ({
   const nombreUsuario = getUserName(comment.usuario);
   const hasChildren = comment.children.length > 0;
   const isReply = depth > 0;
-  const maxDepth = 2; 
+  const maxDepth = 2;
 
   const [isReplyOpen, setIsReplyOpen] = useState(false);
 
-  const paddingLeft = depth * 1.25; 
+  const paddingLeft = depth * 1.25;
   const borderClass = isReply ? "border-l-2 border-border" : "border-l-0";
-  const containerBg = isReply ? "bg-muted/10 hover:bg-muted/20" : "bg-card hover:bg-muted/5";
+  const containerBg = isReply
+    ? "bg-muted/10 hover:bg-muted/20"
+    : "bg-card hover:bg-muted/5";
 
   const commentContent = (
     <div
@@ -106,7 +107,8 @@ export const CommentThread = ({
         {comment.anexos && comment.anexos.length > 0 && (
           <div className="mt-3 ml-[2.8rem] pt-2 border-t border-dashed border-border/60">
             <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1.5 mb-2">
-              <Paperclip className="h-3 w-3" /> Adjuntos ({comment.anexos.length})
+              <Paperclip className="h-3 w-3" /> Adjuntos (
+              {comment.anexos.length})
             </p>
             <div className="grid gap-2">
               {comment.anexos.map((anexo) => (
@@ -116,7 +118,7 @@ export const CommentThread = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="p-1.5 bg-muted rounded-md text-muted-foreground group-hover:text-primary transition-colors">
-                        <FileText className="h-3.5 w-3.5" />
+                      <FileText className="h-3.5 w-3.5" />
                     </div>
                     <span className="text-xs font-medium truncate text-foreground/80 group-hover:text-foreground">
                       {anexo.descripcion || "Documento adjunto"}
@@ -156,9 +158,10 @@ export const CommentThread = ({
           <CollapsibleTrigger asChild>
             <button className="text-xs font-medium text-muted-foreground hover:text-primary flex items-center ml-14 mb-3 transition-colors group">
               <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center mr-1.5 group-hover:bg-primary/10">
-                 <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="h-3 w-3" />
               </div>
-              Ver {comment.children.length} {comment.children.length === 1 ? "respuesta" : "respuestas"}
+              Ver {comment.children.length}{" "}
+              {comment.children.length === 1 ? "respuesta" : "respuestas"}
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent className="animate-in slide-in-from-top-2 fade-in duration-200">
@@ -190,7 +193,9 @@ export const CommentThread = ({
       )}
       {hasChildren && (
         <div className="space-y-1 relative pt-1">
-           {depth === 0 && <div className="absolute left-[1.6rem] top-0 bottom-4 w-px bg-border/40" />}
+          {depth === 0 && (
+            <div className="absolute left-[1.6rem] top-0 bottom-4 w-px bg-border/40" />
+          )}
           {comment.children.map((child) => (
             <CommentThread
               key={child.id}

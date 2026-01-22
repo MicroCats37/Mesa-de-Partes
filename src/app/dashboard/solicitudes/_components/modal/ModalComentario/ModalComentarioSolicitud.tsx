@@ -1,10 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
-import { SubmitHandler } from "react-hook-form";
-import { toast } from "sonner";
+import { format, formatDistanceToNow, parseISO } from "date-fns";
 import { MessageSquare, Send } from "lucide-react";
+import { useMemo } from "react";
+import type { SubmitHandler } from "react-hook-form";
+import { toast } from "sonner"; // Agregamos toast para feedback consistente
 
+import { usePostComentario } from "@/app/dashboard/solicitudes/_hooks/useComentariosSolicitud";
+// Imports de utilidad
+import { comentarioUI } from "@/app/dashboard/solicitudes/utils/comentarioUI";
+
+// Limpiador lógico
+
+// --- GENERIC COMPONENTS ---
+import { GenericForm } from "@/components/general/genericForm/GenericForm";
 // --- UI COMPONENTS ---
 import {
   DialogContent,
@@ -13,43 +22,36 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// --- GENERIC COMPONENTS ---
-import { GenericForm } from "@/components/general/genericForm/GenericForm";
-import { AnexosManager } from "@/app/dashboard/solicitudes/_components/forms/AnexosManager"; 
-
 // --- LOGIC, TYPES & UTILS ---
 import {
-  type Comentario,
-  type ComentarioCreate,
+  type ComentarioType,
+  type ComentarioCreateForm,
   ComentarioFormCreateSchema,
   type SolicitudCard,
 } from "@/validations/solicitudes";
-import { usePostComentario } from "@/app/dashboard/solicitudes/_hooks/useComentariosSolicitud";
 import { CommentThread } from "./ComentarioRespuesta/Comentarios";
-import { format, formatDistanceToNow, parseISO } from "date-fns";
-
-// Imports de utilidad
-import { comentarioUI } from "@/app/dashboard/solicitudes/utils/comentarioUI";
-import { buildAnexosFormData } from "@/utils/FormPermissions/FormAnexos/formDataBuilder";
+import { AnexosManager } from "@/components/general/anexos/AnexosManager";
+import { prepareAnexosPayload } from "@/utils/FormPermissions/FormAnexos/formDataBuilderRoot";
+import { buildApiPayload } from "@/utils/root";
 
 // --- INTERFACES ---
 interface ModalComentariosSolicitudProps {
   solicitudActual: SolicitudCard;
 }
 
-export interface CommentNode extends Comentario {
+export interface CommentNode extends ComentarioType {
   children: CommentNode[];
 }
 
 export const formatFechaComentario = (dateString: string) => {
   const date = parseISO(dateString);
-  const distance = formatDistanceToNow(date, { addSuffix: true, });
-  const fullDate = format(date, "d MMM yyyy 'a las' HH:mm:ss", {  });
+  const distance = formatDistanceToNow(date, { addSuffix: true });
+  const fullDate = format(date, "d MMM yyyy 'a las' HH:mm:ss", {});
   return `${distance} (${fullDate})`;
 };
 
 // Helper para construir el árbol (con soporte de String ID)
-const buildCommentTree = (flatComments: Comentario[]): CommentNode[] => {
+const buildCommentTree = (flatComments: ComentarioType[]): CommentNode[] => {
   const map: Record<string, CommentNode> = {};
   const tree: CommentNode[] = [];
 
@@ -66,7 +68,7 @@ const buildCommentTree = (flatComments: Comentario[]): CommentNode[] => {
     if (parentId && map[parentId]) {
       map[parentId].children.push(map[currentId]);
     } else {
-      tree.push(map[currentId]); 
+      tree.push(map[currentId]);
     }
   });
 
@@ -95,36 +97,50 @@ export default function ModalComentariosSolicitud({
 
   // Construir árbol de comentarios
   const commentTree = useMemo(() => {
-    // 💡 FIX: Mapeo explícito para evitar conflictos de tipo 'undefined' vs 'null'
     const commentsMapeados = (solicitudActual.comentarios || []).map((c) => ({
       ...c,
-      // Aseguramos que parent sea string | null (nunca undefined)
       parent: c.parent ?? null,
-      // Mapeamos anexos a la propiedad que usa tu UI (si es necesario)
-      // Si tu backend devuelve 'anexos' y tu UI usa 'archivos_anexados', haz esto:
-      archivos_anexados: c.anexos ?? [], 
-    })) as unknown as Comentario[]; // Casting seguro tras normalización
+      archivos_anexados: c.anexos ?? [],
+    })) as unknown as ComentarioType[];
 
     return buildCommentTree(commentsMapeados);
   }, [solicitudActual.comentarios]);
 
   // 1. Datos Iniciales
-  const initialData = useMemo(() => ({
-    texto: "",
-    anexos: [],
-  }), []);
+  const initialData = useMemo(
+    () => ({
+      texto: "",
+      anexos: [],
+    }),
+    [],
+  );
 
-  // 2. Submit Handler
-  const handleSubmit: SubmitHandler<ComentarioCreate> = async (values) => {
-    const formData = new FormData();
-    formData.append("solicitud", String(solicitudActual.id));
-    formData.append("texto", values.texto);
+  // 2. Submit Handler Refactorizado
+  const handleSubmit: SubmitHandler<ComentarioCreateForm> = async (values) => {
+    try {
+      // A. Objeto Lógico Base
+      const payloadData: any = {
+        solicitud: String(solicitudActual.id),
+        texto: values.texto,
+      };
 
-    if (values.anexos && values.anexos.length > 0) {
-      buildAnexosFormData(formData, values.anexos, "anexos");
+      // B. Procesar Anexos (Limpieza lógica: action, file, description)
+      if (values.anexos && values.anexos.length > 0) {
+        payloadData.anexos = prepareAnexosPayload(values.anexos);
+      } else {
+        payloadData.anexos = []; // Aseguramos array vacío
+      }
+
+      // C. Construcción Automática (JSON o FormData blindado)
+      const finalPayload = buildApiPayload(payloadData);
+
+      // D. Enviar
+      await postComentarioMutation.mutateAsync(finalPayload as any);
+
+    } catch (error) {
+      console.error("Error al publicar comentario:", error);
+      toast.error("Hubo un error al enviar el comentario.");
     }
-
-    await postComentarioMutation.mutateAsync(formData);
   };
 
   return (
@@ -165,21 +181,22 @@ export default function ModalComentariosSolicitud({
           <div className="flex items-center gap-2 mb-3 text-sm font-bold text-primary uppercase tracking-wide px-1">
             <Send className="w-4 h-4" /> Nuevo Comentario
           </div>
-          
-          <GenericForm<ComentarioCreate>
+
+          <GenericForm<ComentarioCreateForm>
             schema={ComentarioFormCreateSchema}
             initialData={initialData}
-            formSections={comentarioUI} 
+            formSections={comentarioUI}
             onSubmit={handleSubmit}
             isLoading={postComentarioMutation.isPending}
             submitButtonText="Publicar Mensaje"
+            // Inyectamos AnexosManager
             customFields={{
               anexos: (methods) => (
                 <div className="mt-2">
-                  <AnexosManager 
-                    control={methods.control} 
+                  <AnexosManager
+                    control={methods.control}
                     name="anexos"
-                    label="Adjuntar archivos (Opcional)" 
+                    label="Adjuntar archivos (Opcional)"
                   />
                 </div>
               ),

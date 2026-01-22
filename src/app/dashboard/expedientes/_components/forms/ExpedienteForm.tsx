@@ -1,24 +1,31 @@
 "use client";
 
 import { useMemo } from "react";
+import type { SubmitHandler } from "react-hook-form";
 import { toast } from "sonner";
-import { SubmitHandler } from "react-hook-form";
+
+import { GenericForm } from "@/components/general/genericForm/GenericForm";
+import { MaterialFieldWrapper } from "@/components/general/genericForm/ui/MaterialFieldWrapper";
+
+// Limpiador lógico
 
 // --- ZOD & TYPES ---
-import { Expediente, ExpedienteFormData, ExpedienteFormDataSchema } from "@/validations/expedientes";
-
-// --- UTILS & COMPONENTS ---
-import { buildAnexosFormData } from "@/utils/FormPermissions/FormAnexos/formDataBuilder";
-import { GenericForm } from "@/components/general/genericForm/GenericForm";
+import {
+  type Expediente,
+  type ExpedienteFormData,
+  ExpedienteFormDataSchema,
+} from "@/validations/expedientes";
 import { expedienteUI } from "../../utils/expedienteUI";
+import { DatosSolicitanteSection } from "./DatosSolicitanteSection";
 import { SmartFileField } from "./SmartFileField";
-import { AnexosManager } from "@/app/dashboard/solicitudes/_components/forms/AnexosManager";
-import { MaterialFieldWrapper } from "@/components/general/genericForm/ui/MaterialFieldWrapper";
-import { DatosSolicitanteSection } from "./DatosSolicitanteSection"; // Componente nuevo
+import { AnexosManager } from "@/components/general/anexos/AnexosManager";
+import { buildApiPayload } from "@/utils/root";
+import { prepareAnexosPayload } from "@/utils/FormPermissions/FormAnexos/formDataBuilderRoot";
 
 interface ExpedienteFormProps {
   expediente?: Expediente | null;
-  onSave: (formData: ExpedienteFormData) => Promise<void>;
+  // Actualizamos la firma para aceptar FormData o el objeto original
+  onSave: (formData: FormData) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -27,12 +34,12 @@ export default function ExpedienteForm({
   expediente,
   onSave,
   onCancel,
-  isLoading
+  isLoading,
 }: ExpedienteFormProps) {
-
+  
   // A. DATOS INICIALES
   const initialData = useMemo(() => {
-    const defaults = ExpedienteFormDataSchema.parse({}); 
+    const defaults = ExpedienteFormDataSchema.parse({});
     if (expediente) {
       try {
         const result = ExpedienteFormDataSchema.safeParse(expediente);
@@ -45,30 +52,30 @@ export default function ExpedienteForm({
     return defaults;
   }, [expediente]);
 
-  // B. SUBMIT
+  // B. SUBMIT REFACTORIZADO
   const handleSubmit: SubmitHandler<ExpedienteFormData> = async (values) => {
     try {
-      const formData = new FormData();
-      const manualKeys = ["anexos", "archivo_principal"]; 
+      // 1. Clonamos valores para no mutar el estado del form
+      const payloadData: any = { ...values };
 
-      Object.entries(values).forEach(([key, value]) => {
-        if (!manualKeys.includes(key) && value !== null && value !== undefined) {
-          formData.append(key, String(value));
-        }
-      });
-
-      if (values.archivo_principal instanceof File) {
-        formData.append("archivo_principal", values.archivo_principal);
-      }
-
+      // 2. Procesamos la lista de Anexos (Limpieza lógica)
       if (values.anexos && values.anexos.length > 0) {
-        buildAnexosFormData(formData, values.anexos, "anexos");
+        payloadData.anexos = prepareAnexosPayload(values.anexos);
+      } else {
+        payloadData.anexos = [];
       }
+      if (values.archivo_principal instanceof File === false) {
+        delete payloadData.archivo_principal;
+      }
+      // 4. Construcción Automática
+      const finalPayload = buildApiPayload(payloadData);
 
-      await onSave(formData as unknown as ExpedienteFormData);
+      // 5. Enviar
+      await onSave(finalPayload as any);
+
     } catch (error) {
-      console.error("Error submit:", error);
-      toast.error("Error al procesar el formulario.");
+      console.error("Error submit expediente:", error);
+      toast.error("Error al procesar el expediente.");
     }
   };
 
@@ -78,28 +85,24 @@ export default function ExpedienteForm({
       // Configuración Base
       schema={ExpedienteFormDataSchema}
       initialData={initialData}
-      formSections={expedienteUI} 
-      
-      // Estilos Globales (Importante para que el resto del form se vea igual)
-      globalFieldWrapper={MaterialFieldWrapper} 
-      
+      formSections={expedienteUI}
+      // Estilos Globales
+      globalFieldWrapper={MaterialFieldWrapper}
       // Acciones
       onSubmit={handleSubmit}
       onCancel={onCancel}
       isLoading={isLoading}
       submitButtonText={expediente ? "Guardar Cambios" : "Registrar Expediente"}
-
       // Custom Fields
       customFields={{
-        
-        // 1. SECCIÓN DE DATOS (Reemplaza 'tipo_persona' por el bloque completo)
+        // 1. SECCIÓN DE DATOS
         tipo_persona: (methods) => (
           <div className="w-full flex">
-             <DatosSolicitanteSection form={methods} />
+            <DatosSolicitanteSection form={methods} />
           </div>
         ),
 
-        // 2. SILENCIAR (Para evitar duplicados visuales)
+        // 2. SILENCIAR CAMPOS (Manejados por DatosSolicitanteSection)
         dni: () => null,
         ruc: () => null,
         razon_social: () => null,
@@ -109,17 +112,18 @@ export default function ExpedienteForm({
         correo: () => null,
         cip: () => null,
 
-        // 3. ARCHIVOS
+        // 3. ARCHIVO PRINCIPAL
         archivo_principal: (methods) => (
           <div className="mb-4">
-             <SmartFileField
-                control={methods.control}
-                name="archivo_principal"
-                error={methods.formState.errors.archivo_principal}
-              />
+            <SmartFileField
+              control={methods.control}
+              name="archivo_principal"
+              error={methods.formState.errors.archivo_principal}
+            />
           </div>
         ),
 
+        // 4. ANEXOS ADICIONALES
         anexos: (methods) => (
           <div className="col-span-12 mt-2">
             <AnexosManager control={methods.control} name="anexos" />

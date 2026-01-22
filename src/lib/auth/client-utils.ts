@@ -1,4 +1,4 @@
-import { type LoginUserData } from "@/schemas/auth";
+import type { LoginUserData } from "@/schemas/auth";
 
 // Nombres de cookies IGUALES a tu utils.ts original para mantener compatibilidad
 const ACCESS_TOKEN_NAME = "jwt-token";
@@ -11,11 +11,11 @@ const USER_COOKIE_NAME = "user-login";
 export function setClientAuthCookies(
   accessToken: string,
   refreshToken: string,
-  userLogin: LoginUserData
+  userLogin: LoginUserData,
 ) {
   // Configuración base: path=/ para que sea visible en toda la web
   // Nota: Desde JS no se puede poner HttpOnly, eso solo lo hace el servidor.
-  
+
   // Access Token (5 minutos según tu utils.ts)
   document.cookie = `${ACCESS_TOKEN_NAME}=${accessToken}; path=/; max-age=${60 * 60 * 5}; SameSite=Lax`;
 
@@ -40,6 +40,8 @@ export function removeClientAuthCookies() {
 // 3. OBTENER TOKEN (Opcional, por si necesitas leerlo en componentes cliente)
 // ------------------------------------------------------------------
 export function getClientToken(): string | undefined {
-  const match = document.cookie.match(new RegExp('(^| )' + ACCESS_TOKEN_NAME + '=([^;]+)'));
+  const match = document.cookie.match(
+    new RegExp("(^| )" + ACCESS_TOKEN_NAME + "=([^;]+)"),
+  );
   return match ? match[2] : undefined;
 }

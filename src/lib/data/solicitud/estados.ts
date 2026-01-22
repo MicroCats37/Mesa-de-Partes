@@ -1,4 +1,8 @@
-export type RolInterno = "MESA_DE_PARTES" | "SUPERVISOR" | "AREA_ENCARGADA" | "CREADOR_DE_FLUJOS";
+export type RolInterno =
+  | "MESA_DE_PARTES"
+  | "SUPERVISOR"
+  | "AREA_ENCARGADA"
+  | "CREADOR_DE_FLUJOS";
 
 // =============================================================================
 // 🛠️ CONFIGURACIÓN DE ADMINS / SUPERUSUARIOS
@@ -11,8 +15,8 @@ export type EstadoBaseConfig = {
   label: string;
   roles: RolInterno[];
   editable_by: RolInterno[]; // Roles que pueden usar PATCH / PUT
-  view_by: RolInterno[];     // Roles que pueden ver el estado
-  description: string;       // Descripción funcional del estado
+  view_by: RolInterno[]; // Roles que pueden ver el estado
+  description: string; // Descripción funcional del estado
 };
 
 export const ESTADOS_BASE: Record<string, EstadoBaseConfig> = {
@@ -40,7 +44,12 @@ export const ESTADOS_BASE: Record<string, EstadoBaseConfig> = {
     label: "Enviado a Área Encargada",
     roles: ["MESA_DE_PARTES", "SUPERVISOR", "AREA_ENCARGADA", ...GLOBAL_ADMINS],
     editable_by: ["SUPERVISOR", "AREA_ENCARGADA", ...GLOBAL_ADMINS],
-    view_by: ["SUPERVISOR", "AREA_ENCARGADA", "MESA_DE_PARTES", ...GLOBAL_ADMINS],
+    view_by: [
+      "SUPERVISOR",
+      "AREA_ENCARGADA",
+      "MESA_DE_PARTES",
+      ...GLOBAL_ADMINS,
+    ],
     description:
       "Enviada a la Unidad de Ejecución para su gestión de fondo o validación.",
   },

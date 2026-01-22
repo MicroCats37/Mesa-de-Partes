@@ -3,7 +3,7 @@ import { useApiQuery } from "@/hooks/useApiQuery"; // Tu componente
 import {
   type MisPendientesResponse,
   MisPendientesResponseSchema,
-} from "@/validations/pendientes";
+} from "@/validations/panel";
 
 export const useMisPendientes = () => {
   return useApiQuery<MisPendientesResponse>({

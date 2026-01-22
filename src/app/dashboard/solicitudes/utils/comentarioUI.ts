@@ -1,5 +1,5 @@
-import { FormSection } from "@/components/general/genericForm/GenericInput";
 import { MessageSquare, Paperclip } from "lucide-react";
+import type { FormSection } from "@/components/general/genericForm/GenericInput";
 
 export const comentarioUI: FormSection[] = [
   {

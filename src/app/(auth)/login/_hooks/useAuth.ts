@@ -1,17 +1,17 @@
 // src/hooks/useAuth.ts
+
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { useApiCreate } from "@/hooks/useApiCreate"; 
-import { 
-  LoginFormDataSchema, 
-  LoginResponseSchema, // <--- 1. Importamos el esquema de respuesta
-  type LoginFormDataType,
-  type LoginResponseType // <--- 2. Importamos el tipo de respuesta
-} from "@/schemas/auth";
-
+import { useApiCreate } from "@/hooks/useApiCreate";
 // IMPORTAMOS TUS UTILIDADES EXISTENTES ("use server")
-import { setAuthCookie, deleteAllAuthCookies } from "@/lib/auth/utils";
+import { deleteAllAuthCookies, setAuthCookie } from "@/lib/auth/utils";
+import {
+  LoginFormDataSchema,
+  type LoginFormDataType,
+  LoginResponseSchema, // <--- 1. Importamos el esquema de respuesta
+  type LoginResponseType, // <--- 2. Importamos el tipo de respuesta
+} from "@/schemas/auth";
 
 // URL directa a tu Backend Django
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -21,24 +21,23 @@ export const useLogin = () => {
 
   // 3. Quitamos el 'any'. Ahora es <Respuesta, Entrada>
   return useApiCreate<LoginResponseType, LoginFormDataType>({
-    url: `${API_URL}/api/login/`, 
-    
+    url: `${API_URL}/api/login/`,
+
     // 4. Usamos el Schema de RESPUESTA para validar lo que llega del servidor
     // Esto evita el error de "expected string, received undefined" en username/password
-    schema: LoginResponseSchema, 
+    schema: LoginResponseSchema,
 
     options: {
-      onSuccess: async (data) => { 
+      onSuccess: async (data) => {
         // 'data' ahora está tipado fuertemente como LoginResponseType
         const { access, refresh, user } = data;
-        console.log("Login exitoso para el usuario:", data);
         // Next.js pone la cookie HttpOnly
         await setAuthCookie(access, refresh, user);
 
         toast.success(`Bienvenido, ${user.fullname}`);
-        
+
         router.push("/dashboard");
-        router.refresh(); 
+        router.refresh();
       },
       onError: (error: Error) => {
         console.error("Login falló:", error);
@@ -66,7 +65,7 @@ export const useLogout = () => {
         await deleteAllAuthCookies();
         queryClient.clear();
         router.push("/login");
-      }
-    }
+      },
+    },
   });
 };

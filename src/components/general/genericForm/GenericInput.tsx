@@ -1,5 +1,6 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import type React from "react";
 import type {
   Control,
@@ -20,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LucideIcon } from "lucide-react";
 
 // =====================================================================
 // 1. DEFINICIÓN DE WRAPPERS (Interfaces para Inyección de Estilos)
@@ -44,8 +44,11 @@ export interface FieldWrapperProps {
 }
 
 // Wrapper por defecto: Diseño vertical estándar
-export const DefaultFieldWrapper: React.FC<FieldWrapperProps> = ({ 
-  children, field, error, labelId 
+export const DefaultFieldWrapper: React.FC<FieldWrapperProps> = ({
+  children,
+  field,
+  error,
+  labelId,
 }) => {
   return (
     <div className={`space-y-2 ${field.containerClassName || "col-span-12"}`}>
@@ -71,13 +74,20 @@ export const DefaultFieldWrapper: React.FC<FieldWrapperProps> = ({
 // =====================================================================
 
 export type FieldType =
-  | "text" | "number" | "checkbox" | "radio" | "select" | "textarea" | "hidden" | "custom";
+  | "text"
+  | "number"
+  | "checkbox"
+  | "radio"
+  | "select"
+  | "textarea"
+  | "hidden"
+  | "custom";
 
 export interface FormField {
   name: string;
   label: string;
   type: FieldType;
-  defaultValue?: any; 
+  defaultValue?: any;
   options?: readonly { label: string; value: string | number | boolean }[];
   placeholder?: string;
   description?: string;
@@ -85,21 +95,21 @@ export interface FormField {
   isLoading?: boolean;
   hidden?: boolean;
   valueType?: "string" | "number" | "boolean";
-  
+
   // Propiedades Visuales
   icon?: LucideIcon;
-  className?: string;            // Clases para el INPUT interno
-  containerClassName?: string;   // Clases para el GRID contenedor
+  className?: string; // Clases para el INPUT interno
+  containerClassName?: string; // Clases para el GRID contenedor
   required?: boolean;
 }
 
 export interface FormSection {
-  title: string;       
-  icon?: LucideIcon;   
-  description?: string; 
-  className?: string;  
+  title: string;
+  icon?: LucideIcon;
+  description?: string;
+  className?: string;
   fields: FormField[];
-  
+
   // Opcional: Wrapper específico solo para esta sección
   wrapper?: React.ComponentType<SectionWrapperProps>;
 }
@@ -133,7 +143,9 @@ export const GenericInput: React.FC<GenericInputProps> = ({
     return (
       <input
         type="hidden"
-        {...register(field.name, { valueAsNumber: typeof field.defaultValue === "number" })}
+        {...register(field.name, {
+          valueAsNumber: typeof field.defaultValue === "number",
+        })}
       />
     );
   }
@@ -163,8 +175,10 @@ export const GenericInput: React.FC<GenericInputProps> = ({
             disabled={field.disabled}
             aria-invalid={!!error}
             className={`${field.icon ? "pl-10" : ""} ${field.className || ""}`}
-            {...register(field.name, { valueAsNumber: field.type === "number" })}
-          />
+            {...register(field.name, {
+              valueAsNumber: field.type === "number",
+            })}
+          />,
         );
       case "textarea":
         return (
@@ -188,18 +202,33 @@ export const GenericInput: React.FC<GenericInputProps> = ({
               {...register(field.name)}
             />
             {field.description && (
-              <span className="text-sm text-muted-foreground">{field.description}</span>
+              <span className="text-sm text-muted-foreground">
+                {field.description}
+              </span>
             )}
           </div>
         );
       case "radio":
         if (!field.options) return null;
         return (
-          <RadioGroup disabled={field.disabled} {...register(field.name)} className={field.className}>
+          <RadioGroup
+            disabled={field.disabled}
+            {...register(field.name)}
+            className={field.className}
+          >
             {field.options.map((option) => (
-              <div key={option.value.toString()} className="flex items-center space-x-2">
-                <RadioGroupItem value={option.value.toString()} id={`${field.name}-${option.value}`} />
-                <Label htmlFor={`${field.name}-${option.value}`} className="font-normal cursor-pointer">
+              <div
+                key={option.value.toString()}
+                className="flex items-center space-x-2"
+              >
+                <RadioGroupItem
+                  value={option.value.toString()}
+                  id={`${field.name}-${option.value}`}
+                />
+                <Label
+                  htmlFor={`${field.name}-${option.value}`}
+                  className="font-normal cursor-pointer"
+                >
                   {option.label}
                 </Label>
               </div>
@@ -219,27 +248,48 @@ export const GenericInput: React.FC<GenericInputProps> = ({
                 onValueChange={(value) => {
                   let convertedValue: any = value;
                   // Lógica simple de conversión de tipos
-                  if (field.valueType === "number") convertedValue = Number(value);
-                  else if (field.valueType === "boolean") convertedValue = value === "true";
-                  else if (!field.valueType && field.options && field.options.length > 0) {
-                     const firstVal = field.options[0].value;
-                     if (typeof firstVal === "number") convertedValue = Number(value);
-                     else if (typeof firstVal === "boolean") convertedValue = value === "true";
+                  if (field.valueType === "number")
+                    convertedValue = Number(value);
+                  else if (field.valueType === "boolean")
+                    convertedValue = value === "true";
+                  else if (
+                    !field.valueType &&
+                    field.options &&
+                    field.options.length > 0
+                  ) {
+                    const firstVal = field.options[0].value;
+                    if (typeof firstVal === "number")
+                      convertedValue = Number(value);
+                    else if (typeof firstVal === "boolean")
+                      convertedValue = value === "true";
                   }
                   controllerField.onChange(convertedValue);
                 }}
               >
-                <SelectTrigger id={labelId} aria-invalid={!!error} className={field.className}>
-                  <SelectValue placeholder={field.placeholder || "Seleccione una opción"} />
+                <SelectTrigger
+                  id={labelId}
+                  aria-invalid={!!error}
+                  className={field.className}
+                >
+                  <SelectValue
+                    placeholder={field.placeholder || "Seleccione una opción"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {field.isLoading ? (
-                    <div className="p-2 text-center text-sm text-muted-foreground">Cargando...</div>
+                    <div className="p-2 text-center text-sm text-muted-foreground">
+                      Cargando...
+                    </div>
                   ) : !field.options || field.options.length === 0 ? (
-                    <div className="p-2 text-center text-sm text-muted-foreground">No hay opciones</div>
+                    <div className="p-2 text-center text-sm text-muted-foreground">
+                      No hay opciones
+                    </div>
                   ) : (
                     field.options.map((option) => (
-                      <SelectItem key={option.value.toString()} value={option.value.toString()}>
+                      <SelectItem
+                        key={option.value.toString()}
+                        value={option.value.toString()}
+                      >
                         {option.label}
                       </SelectItem>
                     ))

@@ -3,8 +3,7 @@ import { z } from "zod";
 // 1. Schema para el detalle de una solicitud individual
 export const SolicitudDetalleSchema = z.object({
   expediente_id_publico: z.string(),
-  id_solicitud: z.number(),
-  id_expediente: z.number(),
+  id_expediente: z.string(),
 });
 
 // 2. Schema para el grupo (ej: el bloque de "solicitud_asignado")

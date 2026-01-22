@@ -1,6 +1,14 @@
-import { FormSection } from "@/components/general/genericForm/GenericInput";
+import {
+  FileText,
+  FolderOpen,
+  Hash,
+  Mail,
+  MessageSquare,
+  Phone,
+  User,
+} from "lucide-react"; // Agregué MessageSquare para el icono si gustas
+import type { FormSection } from "@/components/general/genericForm/GenericInput";
 import { TIPOS_DOCUMENTO, TIPOS_PERSONA } from "@/lib/data/documento";
-import { User, FileText, FolderOpen, Hash, Mail, Phone, MessageSquare } from "lucide-react"; // Agregué MessageSquare para el icono si gustas
 
 export const expedienteUI: FormSection[] = [
   {
@@ -26,7 +34,7 @@ export const expedienteUI: FormSection[] = [
       // Campos Custom
       { name: "ruc", label: "RUC", type: "custom" },
       { name: "razon_social", label: "Razón Social", type: "custom" },
-      
+
       {
         name: "nombres",
         label: "Nombres",
@@ -54,7 +62,7 @@ export const expedienteUI: FormSection[] = [
         required: true,
         containerClassName: "col-span-12 md:col-span-6",
       },
-    ]
+    ],
   },
   {
     title: "Detalles del Documento",
@@ -99,7 +107,7 @@ export const expedienteUI: FormSection[] = [
         required: false, // Opcional según tu schema
         containerClassName: "col-span-12",
       },
-    ]
+    ],
   },
   {
     title: "Archivos Adjuntos",
@@ -107,6 +115,6 @@ export const expedienteUI: FormSection[] = [
     fields: [
       { name: "archivo_principal", label: "Principal", type: "custom" },
       { name: "anexos", label: "Anexos", type: "custom" },
-    ]
-  }
+    ],
+  },
 ];

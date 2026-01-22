@@ -55,14 +55,26 @@ const useExpedienteInvalidator = () => {
 
 /** Obtiene expedientes con filtros dinámicos (search, page, etc) */
 export const useFetchExpedientes = (params?: ExpedienteQueryParams) => {
+  // Detectamos si el usuario está buscando algo activamente
+  const isSearching = !!params?.search;
+
   return useApiQuery({
     queryKey: [...EXPEDIENTES_QUERY_KEY, "list", params],
     url: "/api/expedientes/",
     params: params as Record<string, unknown> | undefined,
     schema: ExpedientePaginatedResponseSchema,
     queryOptions: {
-      staleTime: 1000 * 60 * 5,
-      placeholderData: (previousData) => previousData, // Evita parpadeos en búsquedas
+      // ESTRATEGIA:
+      // - Si está buscando: StaleTime corto (1 min) para asegurar datos frescos.
+      // - Si es la lista general: StaleTime largo (5 min) para navegar rápido.
+      staleTime: isSearching ? 1000 * 60 * 1 : 1000 * 60 * 5, 
+      
+      // Mantiene los resultados anteriores mientras carga los nuevos (evita parpadeos)
+      placeholderData: (previousData) => previousData, 
+      
+      // Garbage Collection: Mantiene búsquedas antiguas en memoria por 10 min
+      // por si el usuario borra y vuelve a escribir lo mismo.
+      gcTime: 1000 * 60 * 10, 
     },
   });
 };
@@ -110,7 +122,7 @@ export const useFetchExpedienteById = (id: string | number) => {
 
 export const useCreateExpediente = () => {
   const invalidate = useExpedienteInvalidator();
-  return useApiCreate<Expediente, ExpedienteFormData>({
+  return useApiCreate<Expediente, ExpedienteFormData | FormData>({
     url: "/api/expedientes/",
     schema: ExpedienteSchema,
     options: {

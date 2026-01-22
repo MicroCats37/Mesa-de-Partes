@@ -1,7 +1,6 @@
-
 // 1. Definimos la Interfaz actualizada con 'action'
 export interface AnexoUIItem {
-  id?: string;
+  id?: string | null;
   descripcion: string;
   file?: File | string | null;
   // CAMBIO: Usamos 'action' en lugar de 'status'
@@ -14,11 +13,10 @@ export interface AnexoUIItem {
 export function buildAnexosFormData(
   formData: FormData,
   anexos: AnexoUIItem[],
-  parentKey = "anexos"
+  parentKey = "anexos",
 ) {
   // Filtramos los que tengan action='none', ya que el backend no necesita saber de ellos
   const anexosAProcesar = anexos.filter((a) => a.action !== "none");
-
   anexosAProcesar.forEach((anexo, index) => {
     // Prefijo para agrupar datos, ej: anexos[0][action]
     const keyPrefix = `${parentKey}[${index}]`;
@@ -30,16 +28,16 @@ export function buildAnexosFormData(
     formData.append(`${keyPrefix}[description]`, anexo.descripcion);
 
     // 3. Mandamos el ID (Requerido para update/delete)
-    if (anexo.id) {
+    if (anexo.id && anexo.id !== null) {
       formData.append(`${keyPrefix}[id]`, String(anexo.id));
     }
-
     // 4. Mandamos el Archivo (Solo para 'create' o si se actualiza archivo en 'update')
     if (anexo.action === "create" && anexo.file instanceof File) {
       formData.append(`${keyPrefix}[file]`, anexo.file);
     }
-    
-    // Si tu backend soporta cambiar el archivo en un 'update', agrégalo aquí también:
-    // if (anexo.action === "update" && anexo.file instanceof File) { ... }
+    if (anexo.action === "update" && anexo.file instanceof File) {
+      formData.append(`${keyPrefix}[file]`, anexo.file);
+    }
+
   });
 }

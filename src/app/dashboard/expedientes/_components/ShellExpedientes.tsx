@@ -1,31 +1,24 @@
 "use client";
 
 import {
-  ArrowUpDown,
   Files,
   FileWarning,
-  MapPin,
   Plus,
-  Search,
   UserCircle,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { DataTableFilterModal } from "@/components/general/buttons/ButtonFilterModal";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getUserCookie } from "@/lib/auth/utils";
 // Asegúrate de que esta ruta sea correcta según tu estructura
 import type { LoginUserData } from "@/schemas/auth";
 import type { Expediente, ExpedienteFormData } from "@/validations/expedientes";
+
+import ModalSolicitudForm from "../../solicitudes/_components/ModalCrearSolicitud";
+import {
+  useCreateSolicitud,
+  useUpdateSolicitud,
+} from "../../solicitudes/_hooks/useSolicitudes";
 import {
   useCreateExpediente,
   useFetchExpedientes,
@@ -34,14 +27,12 @@ import {
   useUpdateExpediente,
 } from "./../_hooks/useExpedientes";
 import ExpedientesList from "./ExpedientesList";
-
-
-import { SolicitudFormData } from "@/validations/solicitudes";
-import { useCreateSolicitud, useUpdateSolicitud } from "../../solicitudes/_hooks/useSolicitudes";
-
-import { se } from "date-fns/locale";
 import ModalExpedienteForm from "./modal/ModalCrearExpediente";
-import ModalSolicitudForm from "../../solicitudes/_components/ModalCrearSolicitud";
+import { SolicitudCreateFormData, SolicitudUpdateFormData } from "@/validations/solicitudes";
+import { SearchInput } from "@/components/general/search/SearchInput";
+
+// 1. IMPORTAMOS EL NUEVO COMPONENTE (Ajusta la ruta si lo pusiste en otro lado)
+
 
 const EXPEDIENTE_VIEWS = [
   { value: "todos", label: "Todos", icon: Files },
@@ -72,23 +63,17 @@ export default function ShellExpedientes() {
   const [selectedExpediente, setSelectedExpediente] =
     useState<Expediente | null>(null);
 
-
-
-
   // --- PARÁMETROS DE URL ---
   const viewType = (searchParams.get("view") as ViewType) || "todos";
   const page = Number(searchParams.get("page")) || 1;
   const search = searchParams.get("search") || "";
   const ordering = searchParams.get("ordering") || "-fecha_creacion";
 
-
-
-
   // Obtener usuario
   useEffect(() => {
     getUserCookie()
       .then(setUser)
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
   // --- MANEJO DE URL ---
@@ -102,17 +87,6 @@ export default function ShellExpedientes() {
       else params.set(key, String(value));
     });
     router.push(`${pathname}?${params.toString()}`);
-  };
-
-
-
-  const handleResetFilters = () => {
-    updateQueryParams({
-      departamento: undefined,
-      provincia: undefined,
-      distrito: undefined,
-      page: 1,
-    });
   };
 
   // --- FETCH DE DATOS ---
@@ -167,17 +141,18 @@ export default function ShellExpedientes() {
     setIsModalSolicitudOpen(true);
   };
 
-  const handleSaveExpediente = async (data: ExpedienteFormData) => {
-
+  const handleSaveExpediente = async (data: FormData) => {
     if (selectedExpediente) {
-      await ExpedienteupdateMutation.mutateAsync({ id: selectedExpediente.id, data });
+      await ExpedienteupdateMutation.mutateAsync({
+        id: selectedExpediente.id,
+        data,
+      });
     } else {
       await ExpedientecreateMutation.mutateAsync(data);
     }
   };
 
-  const handleSaveSolicitud = async (data: SolicitudFormData) => {
-    console.log("DEBUG:", formDataToObject(data as FormData));
+  const handleSaveSolicitud = async (data: FormData) => {
 
     if (
       selectedExpediente &&
@@ -185,14 +160,14 @@ export default function ShellExpedientes() {
         selectedExpediente.solicitud === undefined)
     ) {
       await SolicitudcreateMutation.mutateAsync(data);
-    }
-    else if (selectedExpediente?.solicitud) {
+    } else if (selectedExpediente?.solicitud) {
       await SolicitudupdateMutation.mutateAsync({
         id: selectedExpediente.solicitud.id,
-        data: data, // 👈 envuelto correctamente
+        data: data, 
       });
     }
   };
+
   return (
     <div className="container mx-auto py-8 space-y-6">
       {/* HEADER + BOTÓN CREAR */}
@@ -230,17 +205,13 @@ export default function ShellExpedientes() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        {/* SEARCH */}
+        {/* SEARCH (REFACTORIZADO CON DEBOUNCE) */}
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Buscar por DNI, Nombres, Asunto o ID..."
-            defaultValue={search}
-            onKeyDown={(e) =>
-              e.key === "Enter" &&
-              updateQueryParams({ search: e.currentTarget.value, page: 1 })
-            }
+          <SearchInput
+            placeholder="Buscar por DNI, RCU , CIP, Nombres y Apellidos"
+            initialValue={search} // Muestra lo que está en la URL
+            onSearch={(val) => updateQueryParams({ search: val, page: 1 })} // Actualiza URL al terminar de escribir
+            className="w-full"
           />
         </div>
       </div>
@@ -277,14 +248,19 @@ export default function ShellExpedientes() {
         solicitud={selectedExpediente?.solicitud}
         expediente={selectedExpediente}
         onSave={handleSaveSolicitud}
-        isLoading={SolicitudcreateMutation.isPending || SolicitudupdateMutation.isPending}
+        isLoading={
+          SolicitudcreateMutation.isPending || SolicitudupdateMutation.isPending
+        }
       />
       <ModalExpedienteForm
         isOpen={isModalExpedienteOpen}
         onClose={() => setIsModalExpedienteOpen(false)}
         expediente={selectedExpediente}
         onSave={handleSaveExpediente}
-        isLoading={ExpedientecreateMutation.isPending || ExpedienteupdateMutation.isPending}
+        isLoading={
+          ExpedientecreateMutation.isPending ||
+          ExpedienteupdateMutation.isPending
+        }
       />
     </div>
   );

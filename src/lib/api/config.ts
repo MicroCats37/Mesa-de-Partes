@@ -1,4 +1,3 @@
-// src/lib/api.ts
 import axios, {
   type AxiosError,
   type AxiosRequestConfig,
@@ -6,7 +5,6 @@ import axios, {
 } from "axios";
 import { deleteCookie, getCookie, setCookie } from "cookies-next";
 
-// Nombres de tus cookies
 const COOKIE_ACCESS = "jwt-token";
 const COOKIE_REFRESH = "jwt-refresh-token";
 
@@ -17,17 +15,21 @@ const api = axios.create({
 // --- REQUEST INTERCEPTOR ---
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // 1. Leer token de las cookies
+    // 1. Leer token
     const token = getCookie(COOKIE_ACCESS);
-    // 2. Inyectar Token
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // 3. Content-Type Dinámico (Requisito que pediste)
-    // Si NO viene definido en la llamada, usamos application/json.
-    // Si la llamada trae (ej: multipart/form-data), se respeta ese.
-    if (!config.headers["Content-Type"]) {
+    // 2. LÓGICA DE CONTENT-TYPE INTELIGENTE (EL FIX)
+    // Si la data es FormData, ELIMINAMOS el Content-Type.
+    // Al dejarlo indefinido, Axios y el Navegador configurarán:
+    // "multipart/form-data; boundary=----XXXX" automáticamente.
+    if (config.data instanceof FormData) {
+      delete config.headers["Content-Type"];
+    } 
+    // Si no hay Content-Type definido y no es FormData, ponemos JSON por defecto
+    else if (!config.headers["Content-Type"]) {
       config.headers["Content-Type"] = "application/json";
     }
 
@@ -44,11 +46,8 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    // Si es error 401 y no hemos reintentado aún
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-
-      // 1. Obtener refresh token de cookie
       const refreshToken = getCookie(COOKIE_REFRESH);
 
       if (!refreshToken) {
@@ -57,27 +56,20 @@ api.interceptors.response.use(
       }
 
       try {
-        // 2. Llamar al endpoint de refresh
         const { data } = await axios.post(
           `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/token/refresh/`,
           { refresh: refreshToken },
         );
 
-        // Asumiendo que el backend devuelve { access: "nuevo_token" }
         const newAccessToken = (data as { access: string }).access;
-
-        // 3. Actualizar la cookie del access token
         setCookie(COOKIE_ACCESS, newAccessToken);
 
-        // 4. Actualizar el header de la petición original y reintentar
         if (originalRequest.headers) {
           originalRequest.headers["Authorization"] = `Bearer ${newAccessToken}`;
         }
 
-        // Reintentamos la petición con la instancia de 'api'
         return api(originalRequest);
       } catch (refreshError) {
-        // Si falla el refresh, cerramos sesión
         handleLogout();
         return Promise.reject(refreshError);
       }
@@ -87,12 +79,12 @@ api.interceptors.response.use(
   },
 );
 
-// Helper para limpiar cookies
 function handleLogout() {
   deleteCookie(COOKIE_ACCESS);
   deleteCookie(COOKIE_REFRESH);
-  // Opcional: Redirigir al login
-  // window.location.href = '/login';
+  if (typeof window !== "undefined") {
+    window.location.href = "/auth/login";
+  }
 }
 
 export default api;

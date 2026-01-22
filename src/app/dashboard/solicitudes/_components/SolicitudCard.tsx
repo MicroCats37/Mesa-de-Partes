@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  differenceInDays,
   format,
   formatDistanceToNow,
   parseISO,
-  differenceInDays,
 } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 // --- COMPONENTS ---
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,29 +36,30 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Separator } from "@/components/ui/separator";
 
 // --- TYPES & SCHEMAS ---
 import type { LoginUserData } from "@/schemas/auth";
-import type { SolicitudCard as SolicitudCardType, SolicitudFormData } from "@/validations/solicitudes";
-
+import { Expediente } from "@/validations/expedientes";
+import type {
+  SolicitudCard as SolicitudCardType,
+  SolicitudUpdateFormData,
+} from "@/validations/solicitudes";
+import { formDataToObject } from "../../expedientes/_components/ShellExpedientes";
+import {
+  useCreateSolicitud,
+  useUpdateSolicitud,
+} from "../_hooks/useSolicitudes";
+import ModalSolicitudForm from "./ModalCrearSolicitud";
 // --- MODALES ---
 import ModalComentariosSolicitud from "./modal/ModalComentario/ModalComentarioSolicitud"; // Ajusta la ruta
-import { Expediente } from "@/validations/expedientes";
-import ModalSolicitudForm from "./ModalCrearSolicitud";
-import { useCreateSolicitud, useUpdateSolicitud } from "../_hooks/useSolicitudes";
-import { formDataToObject } from "../../expedientes/_components/ShellExpedientes";
 
 // =========================================================================
 // CONFIGURACIÓN DE ESTADOS (Estilo Refinado)
@@ -69,7 +70,8 @@ const estadoConfig: Record<
 > = {
   EN_GESTION_MP: {
     label: "En Gestión MP",
-    className: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100",
+    className:
+      "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100",
     icon: <FileText className="h-3 w-3" />,
   },
   REENVIO_MP: {
@@ -84,7 +86,8 @@ const estadoConfig: Record<
   },
   EN_TRAMITE_AREA: {
     label: "En Trámite",
-    className: "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100",
+    className:
+      "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100",
     icon: <Clock className="h-3 w-3" />,
   },
   CERRADO: {
@@ -107,7 +110,11 @@ const estadoConfig: Record<
 // =========================================================================
 // HELPERS
 // =========================================================================
-const getUserInitials = (user: { first_name?: string | null; last_name?: string | null; username: string }) => {
+const getUserInitials = (user: {
+  first_name?: string | null;
+  last_name?: string | null;
+  username: string;
+}) => {
   if (user.first_name && user.last_name) {
     return `${user.first_name[0]}${user.last_name[0]}`.toUpperCase();
   }
@@ -123,14 +130,13 @@ interface SolicitudCardProps {
   user: LoginUserData;
   solicitud: SolicitudCardType;
   // Puedes pasar una función onEdit si quieres manejar el click de "Gestionar" desde el padre
-
 }
 
 export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
   const [isModalSolicitudOpen, setIsModalSolicitudOpen] = useState(false);
   const SolicitudupdateMutation = useUpdateSolicitud();
-  const handleSaveSolicitud = async (data: SolicitudFormData) => {
-    await SolicitudupdateMutation.mutateAsync({id:solicitud.id,data});
+  const handleSaveSolicitud = async (data: FormData) => {
+    await SolicitudupdateMutation.mutateAsync({ id: solicitud.id, data });
   };
 
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
@@ -138,7 +144,9 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
 
   // --- DATOS COMPUTADOS ---
   const fechaCreacion = parseISO(solicitud.fecha_creacion);
-  const fechaLimite = solicitud.fecha_limite ? parseISO(solicitud.fecha_limite) : null;
+  const fechaLimite = solicitud.fecha_limite
+    ? parseISO(solicitud.fecha_limite)
+    : null;
   const now = new Date();
 
   // Lógica de Vencimiento
@@ -147,7 +155,8 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
 
   // Lógica de Solicitante
   const requesterName = getRequesterName(solicitud.expediente);
-  const requesterId = solicitud.expediente.ruc || solicitud.expediente.dni || "S/N";
+  const requesterId =
+    solicitud.expediente!.ruc || solicitud.expediente!.dni || "S/N";
 
   // Estilo de Borde Lateral (Indicador de Estado Crítico)
   const borderClass = isOverdue
@@ -157,22 +166,30 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
       : "border-l-4 border-l-primary";
 
   return (
-    <Card className={`flex flex-col shadow-sm hover:shadow-md transition-shadow duration-200 ${borderClass}`}>
-
+    <Card
+      className={`flex flex-col shadow-sm hover:shadow-md transition-shadow duration-200 ${borderClass}`}
+    >
       {/* 1. HEADER: ID, Estado y Menú */}
       <CardHeader className="p-4 pb-2 flex flex-row items-start justify-between space-y-0">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="font-bold text-lg tracking-tight text-foreground">
-              {solicitud.expediente.id_publico}
+              {solicitud.expediente!.id_publico}
             </span>
-            <Badge variant="outline" className={`gap-1 pr-2.5 font-semibold ${config.className}`}>
+            <Badge
+              variant="outline"
+              className={`gap-1 pr-2.5 font-semibold ${config.className}`}
+            >
               {config.icon} {config.label}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="w-3 h-3" />
-            Creado {formatDistanceToNow(fechaCreacion, { addSuffix: true, locale: es })}
+            Creado{" "}
+            {formatDistanceToNow(fechaCreacion, {
+              addSuffix: true,
+              locale: es,
+            })}
           </p>
         </div>
 
@@ -186,37 +203,48 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
 
       {/* 2. CONTENIDO: Grid de Información */}
       <CardContent className="p-4 grid gap-4">
-
         {/* A. SOLICITANTE */}
         <div className="flex items-start gap-3">
           <div className="p-2 bg-muted/30 rounded-full shrink-0">
             <User className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Solicitante</p>
-            <p className="text-sm font-semibold truncate text-foreground" title={requesterName}>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              Solicitante
+            </p>
+            <p
+              className="text-sm font-semibold truncate text-foreground"
+              title={requesterName}
+            >
               {requesterName}
             </p>
             <p className="text-xs text-muted-foreground font-mono">
-              {solicitud.expediente.tipo_documento}: {requesterId}
+              {solicitud.expediente!.tipo_documento}: {requesterId}
             </p>
           </div>
         </div>
 
         {/* B. PLAZOS & ASIGNACIÓN */}
         <div className="grid grid-cols-2 gap-4">
-
           {/* Plazo */}
-          <div className={`p-2.5 rounded-lg border ${isOverdue ? "bg-red-50 border-red-100" : "bg-muted/20 border-border/50"}`}>
+          <div
+            className={`p-2.5 rounded-lg border ${isOverdue ? "bg-red-50 border-red-100" : "bg-muted/20 border-border/50"}`}
+          >
             <div className="flex items-center gap-1.5 mb-1">
-              <Timer className={`h-3.5 w-3.5 ${isOverdue ? "text-red-600" : "text-primary"}`} />
-              <span className={`text-xs font-bold uppercase ${isOverdue ? "text-red-700" : "text-muted-foreground"}`}>
+              <Timer
+                className={`h-3.5 w-3.5 ${isOverdue ? "text-red-600" : "text-primary"}`}
+              />
+              <span
+                className={`text-xs font-bold uppercase ${isOverdue ? "text-red-700" : "text-muted-foreground"}`}
+              >
                 Plazo
               </span>
             </div>
             {fechaLimite ? (
               <>
-                <p className={`text-sm font-bold ${isOverdue ? "text-red-700" : "text-foreground"}`}>
+                <p
+                  className={`text-sm font-bold ${isOverdue ? "text-red-700" : "text-foreground"}`}
+                >
                   {format(fechaLimite, "dd MMM yyyy", { locale: es })}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
@@ -226,14 +254,18 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
                 </p>
               </>
             ) : (
-              <p className="text-xs italic text-muted-foreground">Sin fecha límite</p>
+              <p className="text-xs italic text-muted-foreground">
+                Sin fecha límite
+              </p>
             )}
           </div>
 
           {/* Usuario Asignado */}
           <div className="p-2.5 rounded-lg border bg-muted/20 border-border/50 flex flex-col justify-center">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Asignado</span>
+              <span className="text-xs font-bold uppercase text-muted-foreground">
+                Asignado
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6 border border-background">
@@ -253,12 +285,16 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
           </div>
         </div>
 
-        {/* C. META INFO (Colaboradores y Adjuntos) */}
+        {/* C. META INFO (Usuarios Adjuntados y Adjuntos) */}
         <div className="flex items-center justify-between pt-1">
-          {/* Avatares de Colaboradores */}
+          {/* Avatares de Usuarios Adjuntados */}
           <div className="flex items-center gap-1.5 mb-1">
-            <Users className={`h-3.5 w-3.5 ${isOverdue ? "text-red-600" : "text-primary"}`} />
-            <span className={`text-xs font-bold uppercase ${isOverdue ? "text-red-700" : "text-muted-foreground"}`}>
+            <Users
+              className={`h-3.5 w-3.5 ${isOverdue ? "text-red-600" : "text-primary"}`}
+            />
+            <span
+              className={`text-xs font-bold uppercase ${isOverdue ? "text-red-700" : "text-muted-foreground"}`}
+            >
               Usuarios Adjuntados
             </span>
             <div className="flex -space-x-2">
@@ -274,13 +310,17 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
                         </Avatar>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p className="text-xs">{ua.usuario.first_name} {ua.usuario.last_name}</p>
+                        <p className="text-xs">
+                          {ua.usuario.first_name} {ua.usuario.last_name}
+                        </p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 ))
               ) : (
-                <span className="text-[10px] text-muted-foreground italic pl-1">Sin colaboradores</span>
+                <span className="text-[10px] text-muted-foreground italic pl-1">
+                  Sin Usuarios Adjuntados
+                </span>
               )}
               {solicitud.usuarios_adjuntados.length > 3 && (
                 <div className="h-6 w-6 rounded-full bg-muted border-2 border-background flex items-center justify-center text-[8px] font-bold text-muted-foreground">
@@ -290,16 +330,21 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
             </div>
           </div>
 
-
           {/* Contadores */}
           <div className="flex items-center gap-3 text-muted-foreground">
             {solicitud.anexos.length > 0 && (
-              <div className="flex items-center gap-1 text-xs" title="Evidencias adjuntas">
+              <div
+                className="flex items-center gap-1 text-xs"
+                title="Evidencias adjuntas"
+              >
                 <Paperclip className="h-3.5 w-3.5" />
                 <span>{solicitud.anexos.length}</span>
               </div>
             )}
-            <div className="flex items-center gap-1 text-xs" title="Comentarios">
+            <div
+              className="flex items-center gap-1 text-xs"
+              title="Comentarios"
+            >
               <MessageSquare className="h-3.5 w-3.5" />
               <span>{solicitud.comentarios.length}</span>
             </div>
@@ -309,8 +354,15 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
 
       {/* 3. FOOTER: Acciones */}
       <CardFooter className="p-4 pt-0 gap-2 mt-auto">
-        <Link href={`/dashboard/expedientes/${solicitud.expediente.id}`} className="flex-1">
-          <Button variant="outline" size="sm" className="w-full text-xs font-semibold h-8">
+        <Link
+          href={`/dashboard/expedientes/${solicitud.expediente!.id}`}
+          className="flex-1"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-xs font-semibold h-8"
+          >
             <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
             Ver Detalles
           </Button>
@@ -319,14 +371,17 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
         {/* Botón Comentarios */}
         <Dialog open={isCommentModalOpen} onOpenChange={setIsCommentModalOpen}>
           <DialogTrigger asChild>
-            <Button variant="secondary" size="sm" className="flex-1 text-xs font-semibold h-8 bg-muted hover:bg-muted/80">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="flex-1 text-xs font-semibold h-8 bg-muted hover:bg-muted/80"
+            >
               <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
               Comentarios ({solicitud.comentarios.length})
             </Button>
           </DialogTrigger>
           <ModalComentariosSolicitud solicitudActual={solicitud} />
         </Dialog>
-
 
         <Button
           onClick={() => setIsModalSolicitudOpen(true)}
@@ -336,14 +391,13 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
           <FileText className="w-3.5 h-3.5 mr-1.5" />
           Gestionar Solicitud
         </Button>
-
       </CardFooter>
       <ModalSolicitudForm
         currentUser={user!}
         isOpen={isModalSolicitudOpen}
         onClose={() => setIsModalSolicitudOpen(false)}
         solicitud={solicitud}
-        expediente={solicitud.expediente}
+        expediente={solicitud.expediente!}
         onSave={handleSaveSolicitud}
         isLoading={SolicitudupdateMutation.isPending}
       />

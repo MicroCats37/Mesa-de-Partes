@@ -125,7 +125,7 @@ export default function DashboardPage() {
           ) : (
             actividadReciente.map((item) => (
               <div
-                key={`${item.tipo}-${item.id_solicitud}`}
+                key={`${item.tipo}-${item.id_expediente}`}
                 className="flex items-center justify-between py-3 border-b last:border-0 border-border hover:bg-muted/50 px-2 rounded-md transition-colors"
               >
                 <div>

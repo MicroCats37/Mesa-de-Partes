@@ -10,13 +10,12 @@ import {
 import type { Expediente, ExpedienteFormData } from "@/validations/expedientes";
 import ExpedienteForm from "../forms/ExpedienteForm";
 
-
 interface ExpedienteModalProps {
   isOpen: boolean;
   onClose: () => void;
   // Al pasar null, el formulario sabe que es modo "Crear"
   expediente?: Expediente | null;
-  onSave: (data: ExpedienteFormData) => Promise<void>;
+  onSave: (data: FormData) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -27,7 +26,7 @@ export default function ModalExpedienteForm({
   onSave,
   isLoading = false,
 }: ExpedienteModalProps) {
-  const handleSave = async (data: ExpedienteFormData) => {
+  const handleSave = async (data:FormData) => {
     try {
       // 1. Esperamos a que la mutación del padre termine
       await onSave(data);

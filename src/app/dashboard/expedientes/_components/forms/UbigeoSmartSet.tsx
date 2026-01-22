@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UseFormReturn, FieldValues, Path } from "react-hook-form";
+import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import {
   FormControl,
   FormField,
@@ -17,13 +17,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 // Asegúrate de importar tus datas
-import { getDepartamentos, getProvincias, getDistritos } from "@/lib/data/ubigeo";
+import {
+  getDepartamentos,
+  getDistritos,
+  getProvincias,
+} from "@/lib/data/ubigeo";
 
 interface UbigeoSmartSetProps<T extends FieldValues> {
   form: UseFormReturn<T>;
 }
 
-export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetProps<T>) => {
+export const UbigeoSmartSet = <T extends FieldValues>({
+  form,
+}: UbigeoSmartSetProps<T>) => {
   const { control, setValue, getValues, watch } = form;
 
   const [provincias, setProvincias] = useState<string[]>([]);
@@ -37,7 +43,7 @@ export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetPr
 
   // Observamos cambios para cargar listas
   const departamentoActual = watch(fieldDept);
-  
+
   // Efecto inicial (Edit Mode)
   useEffect(() => {
     const dept = getValues(fieldDept);
@@ -45,7 +51,7 @@ export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetPr
     if (dept) setProvincias(getProvincias(dept));
     if (dept && prov) setDistritos(getDistritos(dept, prov));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); 
+  }, []);
 
   const handleDepartamentoChange = (value: string) => {
     setValue(fieldDept, value as any, { shouldValidate: true }); // shouldValidate limpia el error rojo al seleccionar
@@ -62,8 +68,8 @@ export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetPr
   };
 
   const handleDistritoChange = (value: string) => {
-      setValue(fieldDist, value as any, { shouldValidate: true });
-  }
+    setValue(fieldDist, value as any, { shouldValidate: true });
+  };
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -74,19 +80,29 @@ export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetPr
         render={({ field }) => (
           <FormItem>
             <FormLabel>Departamento</FormLabel>
-            <Select onValueChange={handleDepartamentoChange} value={field.value || ""}>
+            <Select
+              onValueChange={handleDepartamentoChange}
+              value={field.value || ""}
+            >
               <FormControl>
-                <SelectTrigger className={form.formState.errors[fieldDept] ? "border-red-500" : ""}>
+                <SelectTrigger
+                  className={
+                    form.formState.errors[fieldDept] ? "border-red-500" : ""
+                  }
+                >
                   <SelectValue placeholder="Seleccione" />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {getDepartamentos().map((d) => (
-                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                  <SelectItem key={d} value={d}>
+                    {d}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <FormMessage /> {/* <--- AQUÍ SE MUESTRA "Seleccione un departamento" */}
+            <FormMessage />{" "}
+            {/* <--- AQUÍ SE MUESTRA "Seleccione un departamento" */}
           </FormItem>
         )}
       />
@@ -104,13 +120,19 @@ export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetPr
               disabled={!provincias.length}
             >
               <FormControl>
-                <SelectTrigger className={form.formState.errors[fieldProv] ? "border-red-500" : ""}>
+                <SelectTrigger
+                  className={
+                    form.formState.errors[fieldProv] ? "border-red-500" : ""
+                  }
+                >
                   <SelectValue placeholder="Seleccione" />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {provincias.map((p) => (
-                  <SelectItem key={p} value={p}>{p}</SelectItem>
+                  <SelectItem key={p} value={p}>
+                    {p}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -132,13 +154,19 @@ export const UbigeoSmartSet = <T extends FieldValues>({ form }: UbigeoSmartSetPr
               disabled={!distritos.length}
             >
               <FormControl>
-                <SelectTrigger className={form.formState.errors[fieldDist] ? "border-red-500" : ""}>
+                <SelectTrigger
+                  className={
+                    form.formState.errors[fieldDist] ? "border-red-500" : ""
+                  }
+                >
                   <SelectValue placeholder="Seleccione" />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {distritos.map((d) => (
-                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                  <SelectItem key={d} value={d}>
+                    {d}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>

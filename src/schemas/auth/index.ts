@@ -30,12 +30,16 @@ export const LoginResponseSchema = z.object({
 
 export const UserPerfilSchema = z.object({
   id: z.number(),
-  // ❌ ELIMINADO: cargo: z.string(), 
-  area: z.object({ // Generalmente el serializador anidado devuelve un objeto, no string
+  // ❌ ELIMINADO: cargo: z.string(),
+  area: z
+    .object({
+      // Generalmente el serializador anidado devuelve un objeto, no string
       id: z.number(),
       nombre: z.string(),
-      slug: z.string().optional()
-  }).or(z.null()).optional(), 
+      slug: z.string().optional(),
+    })
+    .or(z.null())
+    .optional(),
 });
 
 export const UserSchema = z.object({
@@ -54,7 +58,7 @@ export const UserSchema = z.object({
 
 export const PerfilUsuarioSchema = z.object({
   jefe: z.number().nullable(),
-  // ❌ ELIMINADO: cargo: z.string(), 
+  // ❌ ELIMINADO: cargo: z.string(),
   user: z.object({
     id: z.number(),
     username: z.string(),
@@ -65,7 +69,7 @@ export const PerfilUsuarioSchema = z.object({
     .object({
       nombre: z.string(),
       descripcion: z.string(),
-      slug: z.string()
+      slug: z.string(),
     })
     .nullable(),
 });
@@ -84,24 +88,23 @@ export const PerfilUsuarioListResponseSchema = z.object({
 // Define aquí la forma básica de una solicitud en el resumen
 // (Basado en lo que devuelve ResumenSolicitudSerializer)
 export const ResumenSolicitudSchema = z.object({
-    id: z.number(),
-    codigo: z.string(),
-    asunto: z.string(),
-    estado: z.string(),
-    fecha_creacion: z.string(),
-    // Agrega otros campos que devuelva tu ResumenSolicitudSerializer
+  id: z.number(),
+  codigo: z.string(),
+  asunto: z.string(),
+  estado: z.string(),
+  fecha_creacion: z.string(),
+  // Agrega otros campos que devuelva tu ResumenSolicitudSerializer
 });
 
 export const DetalleSolicitudesSchema = z.object({
-    cantidad: z.number(),
-    detalle: z.array(ResumenSolicitudSchema)
+  cantidad: z.number(),
+  detalle: z.array(ResumenSolicitudSchema),
 });
 
 export const MisSolicitudesResponseSchema = z.object({
-    solicitudes_adjuntadas: DetalleSolicitudesSchema,
-    solicitud_asignado: DetalleSolicitudesSchema
+  solicitudes_adjuntadas: DetalleSolicitudesSchema,
+  solicitud_asignado: DetalleSolicitudesSchema,
 });
-
 
 // =================================================================
 // TIPOS INFERIDOS
@@ -112,8 +115,12 @@ export type LoginFormDataType = z.infer<typeof LoginFormDataSchema>;
 export type LoginResponseType = z.infer<typeof LoginResponseSchema>;
 export type UserType = z.infer<typeof UserSchema>;
 export type PerfilUsuario = z.infer<typeof PerfilUsuarioSchema>;
-export type PerfilUsuarioListResponse = z.infer<typeof PerfilUsuarioListResponseSchema>;
+export type PerfilUsuarioListResponse = z.infer<
+  typeof PerfilUsuarioListResponseSchema
+>;
 
 // Tipos para el Dashboard
 export type ResumenSolicitud = z.infer<typeof ResumenSolicitudSchema>;
-export type MisSolicitudesResponse = z.infer<typeof MisSolicitudesResponseSchema>;
+export type MisSolicitudesResponse = z.infer<
+  typeof MisSolicitudesResponseSchema
+>;

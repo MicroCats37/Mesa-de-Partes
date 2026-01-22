@@ -40,7 +40,6 @@ export function LoginForm() {
   return (
     <Card className="border-0 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60 shadow-2xl">
       <form onSubmit={form.handleSubmit(onSubmit)} className="p-8 space-y-6">
-        
         {/* Muestra el error si falla la API o el Server Action */}
         {error && (
           <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 border border-red-200">

@@ -1,4 +1,4 @@
-import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
+import { type UseMutationOptions, useMutation } from "@tanstack/react-query";
 import { AxiosError, type AxiosRequestConfig } from "axios";
 import type { ZodType } from "zod";
 import api from "@/lib/api/config"; // Tu instancia de Axios configurada
@@ -41,10 +41,7 @@ export function handleApiError(error: unknown): string {
 interface UseApiCreateProps<TData, TPayload> {
   url: string;
   schema?: ZodType<TData>; // Opcional: para validar la respuesta
-  options?: Omit<
-    UseMutationOptions<TData, AxiosError, TPayload>,
-    "mutationFn"
-  >;
+  options?: Omit<UseMutationOptions<TData, AxiosError, TPayload>, "mutationFn">;
 }
 
 export function useApiCreate<TData = unknown, TPayload = unknown>({
@@ -57,12 +54,14 @@ export function useApiCreate<TData = unknown, TPayload = unknown>({
       try {
         // Detectamos si es FormData para cambiar el header automáticamente
         const isFormData = variables instanceof FormData;
-        
+
         const config: AxiosRequestConfig = {
           headers: {
             // Axios maneja el boundary del FormData automáticamente si quitas el Content-Type,
             // pero explícitamente podemos setearlo así si es necesario.
-            "Content-Type": isFormData ? "multipart/form-data" : "application/json",
+            "Content-Type": isFormData
+              ? "multipart/form-data"
+              : "application/json",
           },
         };
 
@@ -110,7 +109,9 @@ export function useApiUpdate<TData = unknown, TPayload = unknown>({
 
         const config: AxiosRequestConfig = {
           headers: {
-            "Content-Type": isFormData ? "multipart/form-data" : "application/json",
+            "Content-Type": isFormData
+              ? "multipart/form-data"
+              : "application/json",
           },
         };
 

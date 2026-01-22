@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CommentThread } from "@/components/general/comment/CommentThread";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,10 +33,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { getUserCookie } from "@/lib/auth/utils";
-
+import type { LoginUserData } from "@/schemas/auth";
 import { useFetchSolicitudById } from "../_hooks/useSolicitudes";
-import { CommentThread } from "@/components/general/comment/CommentThread";
-import { LoginUserData } from "@/schemas/auth";
 
 export default function SolicitudDetailPage() {
   const params = useParams();
@@ -43,13 +42,11 @@ export default function SolicitudDetailPage() {
   // Obtener usuario logueado para el modal
   const [user, setUser] = useState<LoginUserData | undefined>(undefined);
 
-
-
   // Obtener usuario
   useEffect(() => {
     getUserCookie()
       .then(setUser)
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -148,20 +145,20 @@ export default function SolicitudDetailPage() {
               <div className="flex items-center justify-between bg-muted/30 p-4 rounded-lg border">
                 <div>
                   <Link
-                    href={`/dashboard/expedientes/${solicitud.expediente.id}`}
+                    href={`/dashboard/expedientes/${solicitud.expediente!.id}`}
                     className="text-lg font-bold text-blue-600 hover:underline flex items-center gap-2"
                   >
-                    {solicitud.expediente.id_publico}
+                    {solicitud.expediente!.id_publico}
                     <LinkIcon className="w-4 h-4" />
                   </Link>
                   <div className="text-sm text-muted-foreground mt-1">
-                    {solicitud.expediente.nombres}{" "}
-                    {solicitud.expediente.apellidos}
+                    {solicitud.expediente!.nombres}{" "}
+                    {solicitud.expediente!.apellidos}
                   </div>
                 </div>
                 <Button variant="outline" size="sm" asChild>
                   <Link
-                    href={`/dashboard/expedientes/${solicitud.expediente.id}`}
+                    href={`/dashboard/expedientes/${solicitud.expediente!.id}`}
                   >
                     Ver Expediente
                   </Link>
@@ -265,8 +262,8 @@ export default function SolicitudDetailPage() {
                   <Calendar className="w-5 h-5 text-muted-foreground" />
                   {solicitud.fecha_limite
                     ? format(new Date(solicitud.fecha_limite), "dd MMM yyyy", {
-                      locale: es,
-                    })
+                        locale: es,
+                      })
                     : "Sin límite"}
                 </div>
                 {solicitud.fecha_limite && !solicitud.finalizado && (
@@ -364,7 +361,7 @@ export default function SolicitudDetailPage() {
                   <Separator />
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2">
-                      Colaboradores Adjuntos
+                      Usuarios Adjuntados Adjuntos
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {solicitud.usuarios_adjuntados.map((ua) => (
