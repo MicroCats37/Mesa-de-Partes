@@ -41,8 +41,8 @@ export const ComentarioSolicitudNestedSchema = z.object({
     .describe("Archivos anexados al comentario"),
   parent: z
     .string()
-    .nullable()
-    .optional()
+    .nullish()
+    .transform((val) => val ?? null)
     .describe("Comentario padre en caso de respuesta"),
 });
 

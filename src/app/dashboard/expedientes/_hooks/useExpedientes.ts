@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
 
- // Tu instancia de axios
+// Tu instancia de axios
 import { useApiCreate } from "@/hooks/useApiCreate";
 import { useApiUpdate } from "@/hooks/useApiUpdate";
 import { useApiQuery } from "@/hooks/useApiQuery";
@@ -35,8 +35,8 @@ export type ExpedienteQueryParams = Record<string, string | number | boolean | u
 // Ajusta las rutas según tu backend real
 const ENDPOINT_MAP: Record<string, string> = {
   "todos": "/api/expedientes/",
-  "mis-expedientes": "/api/expedientes/creadas/", 
-  "sin-solicitud": "/api/expedientes/creadas-sin-solicitud/", 
+  "mis-expedientes": "/api/expedientes/creadas/",
+  "sin-solicitud": "/api/expedientes/creadas-sin-solicitud/",
 };
 
 // --- 2. FUNCIÓN DE FETCH (PARA PREFETCHING) ---
@@ -92,15 +92,25 @@ const useExpedienteInvalidator = () => {
 
 // --- MUTACIONES (CREAR / EDITAR) ---
 
+import {
+  prependToPaginatedCache,
+  updateInPaginatedCache,
+  removeFromPaginatedCache
+} from "@/lib/react-query/cache-utils";
+
 export const useCreateExpediente = () => {
-  const invalidate = useExpedienteInvalidator();
+  const queryClient = useQueryClient();
+  // const invalidate = useExpedienteInvalidator(); // YA NO SE USA
+
   return useApiCreate<Expediente, ExpedienteCreateFormData | FormData>({
     url: "/api/expedientes/",
-    schema: ExpedienteSchema, // Opcional, valida la respuesta
+    schema: ExpedienteSchema,
     options: {
-      onSuccess: () => {
+      onSuccess: (nuevoExpediente) => {
         toast.success("Expediente creado correctamente");
-        invalidate();
+        // 🚀 ACTUALIZACIÓN MANUAL (Cero Latencia)
+        // Se agrega a TODAS las listas activas de expedientes
+        prependToPaginatedCache(queryClient, EXPEDIENTES_QUERY_KEY, nuevoExpediente);
       },
       onError: (error: Error) => toast.error(error.message),
     },
@@ -108,14 +118,16 @@ export const useCreateExpediente = () => {
 };
 
 export const useUpdateExpediente = () => {
-  const invalidate = useExpedienteInvalidator();
+  const queryClient = useQueryClient();
+
   return useApiUpdate<Expediente, FormData | ExpedienteUpdateFormData>({
     baseUrl: "/api/expedientes",
-    method: "PATCH", // O PUT según tu backend
+    method: "PATCH",
     options: {
-      onSuccess: () => {
+      onSuccess: (expedienteActualizado) => {
         toast.success("Expediente actualizado correctamente");
-        invalidate();
+        // 🚀 ACTUALIZACIÓN MANUAL
+        updateInPaginatedCache(queryClient, EXPEDIENTES_QUERY_KEY, expedienteActualizado);
       },
       onError: (error: Error) => toast.error(error.message),
     },
@@ -123,13 +135,15 @@ export const useUpdateExpediente = () => {
 };
 
 export const useDeleteExpediente = () => {
-  const invalidate = useExpedienteInvalidator();
+  const queryClient = useQueryClient();
+
   return useApiDelete({
     baseUrl: "/api/expedientes",
     options: {
-      onSuccess: () => {
+      onSuccess: (_, id) => {
         toast.success("Expediente eliminado");
-        invalidate();
+        // 🚀 ACTUALIZACIÓN MANUAL
+        removeFromPaginatedCache(queryClient, EXPEDIENTES_QUERY_KEY, id);
       },
       onError: (error: Error) => toast.error(error.message),
     },

@@ -42,7 +42,7 @@ import { useFetchExpedienteById } from "../_hooks/useExpedientes";
 
 // --- MODALES Y FORMS ---
 import ModalSolicitudForm from "../../solicitudes/_components/ModalCrearSolicitud";
-import { CommentSection } from "../../solicitudes/_components/modal/ModalComentario/ComentarioRespuesta/CommentSection";
+import { CommentSection } from "../../solicitudes/_components/comentarios";
 import { ExpedienteCreateFormData, ExpedienteUpdateFormData } from "@/validations/expedientes";
 import { SolicitudCreateFormData, SolicitudUpdateFormData } from "@/validations/solicitudes";
 
@@ -91,7 +91,7 @@ export default function ExpedienteDetailPage() {
   const { data: expediente, isLoading, error } = useFetchExpedienteById(expedienteId);
 
   useEffect(() => {
-    getUserCookie().then(setUser).catch(() => {});
+    getUserCookie().then(setUser).catch(() => { });
   }, []);
 
   const SolicitudcreateMutation = useCreateSolicitud();
@@ -147,7 +147,7 @@ export default function ExpedienteDetailPage() {
 
       <div className="max-w-[1600px] mx-auto px-6 py-8">
         <div className="grid grid-cols-12 gap-8">
-          
+
           {/* ==========================================================
               SECCIÓN 1: DATOS DEL EXPEDIENTE (ESTÁTICO) 
               ========================================================== */}
@@ -186,9 +186,9 @@ export default function ExpedienteDetailPage() {
                 <Separator />
                 <DetailRow label="Asunto" value={expediente.asunto} />
                 {expediente.archivo_principal && (
-                   <Button variant="outline" className="w-full justify-start gap-2 text-xs" asChild>
-                     <a href={expediente.archivo_principal} target="_blank"><ExternalLink className="w-3.5 h-3.5" /> Ver PDF Original</a>
-                   </Button>
+                  <Button variant="outline" className="w-full justify-start gap-2 text-xs" asChild>
+                    <a href={expediente.archivo_principal} target="_blank"><ExternalLink className="w-3.5 h-3.5" /> Ver PDF Original</a>
+                  </Button>
                 )}
               </CardContent>
             </Card>
@@ -277,16 +277,18 @@ export default function ExpedienteDetailPage() {
                   <Card className="shadow-md h-[650px] flex flex-col border-slate-200">
                     <CardHeader className="py-4 border-b bg-white shrink-0">
                       <CardTitle className="text-sm font-bold flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-primary" /> 
+                        <MessageSquare className="w-4 h-4 text-primary" />
                         Línea de Tiempo y Comentarios
                         <Badge variant="secondary" className="ml-auto bg-slate-100 text-slate-600">{solicitud.comentarios.length}</Badge>
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="flex-1 overflow-hidden p-0">
-                      <CommentSection 
-                        comentarios={solicitud.comentarios} 
-                        solicitudId={solicitud.id}
-                        isFinalizado={solicitud.finalizado} 
+                      <CommentSection
+                        comentarios={solicitud.comentarios}
+                        solicitudId={String(solicitud.id)}
+                        expedienteId={String(expediente.id)}
+                        isFinalizado={solicitud.finalizado}
+                        variant="page"
                       />
                     </CardContent>
                   </Card>

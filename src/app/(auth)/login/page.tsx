@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import logoImg from "@/public/images/logo.png";
 import { LoginForm } from "./components/LoginForm";
 export default function LoginPage() {
   return (
@@ -10,13 +8,11 @@ export default function LoginPage() {
         {/* Logo & Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center mb-6">
-            <div className="relative w-24 h-24 rounded-full bg-white/10 backdrop-blur-sm border-2 border-cip-gold/30 shadow-2xl shadow-cip-gold/20 p-2">
+            <div className="relative w-24 h-24 rounded-full bg-white/10 backdrop-blur-sm border-2 border-cip-gold/30 shadow-2xl shadow-cip-gold/20 flex items-center justify-center">
               <img
                 src="/images/logo.png"
-                width={100}
-                height={100}
                 alt="CIP Logo"
-                className="object-contain rounded-full"
+                className="w-20 h-20 object-contain rounded-full"
               />
             </div>
           </div>

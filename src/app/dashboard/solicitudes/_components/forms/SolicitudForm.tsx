@@ -30,7 +30,7 @@ import {
   type SolicitudCreateFormData,
   type SolicitudUpdateFormData
 } from "@/validations/solicitudes";
-import { SolicitudCard } from "@/validations/expedientes";
+import { Solicitud, SolicitudCard } from "@/validations/expedientes";
 import { AnexoItem } from "@/validations/anexos";
 
 // Unión de tipos para el formulario genérico
@@ -66,7 +66,7 @@ const LocalMaterialFieldWrapper = ({ children, field, error, labelId }: FieldWra
 );
 
 interface SolicitudFormProps {
-  solicitud?: SolicitudCard; 
+  solicitud?: Solicitud | SolicitudCard; 
   expedienteBase?: { id: string; id_publico: string } | null;
   currentUser: LoginUserData;
   // Aceptamos cualquier payload válido para la API (FormData o JSON plano)
@@ -189,7 +189,7 @@ export default function SolicitudForm({
   // Helper para mostrar texto del expediente
   const expedienteDisplayText = 
     expedienteBase?.id_publico || 
-    (solicitud?.expediente as any)?.id_publico || 
+    (solicitud)?.id_publico || 
     "Sin Vinculación";
 
   return (

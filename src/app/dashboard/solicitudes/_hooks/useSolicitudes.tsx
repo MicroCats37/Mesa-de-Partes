@@ -13,6 +13,7 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useApiUpdate } from "@/hooks/useApiUpdate";
 
 import {
+  type Solicitud,
   type SolicitudCard,
   SolicitudCardSchema,
   SolicitudCreateFormData,
@@ -21,9 +22,13 @@ import {
 
 import {
   EXPEDIENTES_QUERY_KEY,
-  invalidateExpedientesList,
 } from "../../expedientes/_hooks/useExpedientes";
 import api from "@/lib/api/config";
+import {
+  mergeUpdateInPaginatedCache,
+  prependToPaginatedCache,
+  removeFromPaginatedCache,
+} from "@/lib/react-query/cache-utils";
 
 // --- ESQUEMAS Y TIPOS ---
 
@@ -55,7 +60,7 @@ const ENDPOINT_MAP: Record<string, string> = {
 export const fetchSolicitudesFn = async (viewType: string, params?: SolicitudQueryParams) => {
   const currentView = viewType || "";
   const endpoint = ENDPOINT_MAP[currentView] || ENDPOINT_MAP[""];
-  
+
   // Usamos tu instancia de axios (api)
   const { data } = await api.get(endpoint, { params });
   return data;
@@ -79,7 +84,7 @@ export const useFetchSolicitudesDinamicas = (
     queryOptions: {
       staleTime: 1000 * 60 * 5, // 5 minutos
       // Esto mantiene los datos viejos visibles mientras cargan los nuevos (adiós parpadeos)
-      placeholderData: (previousData) => previousData, 
+      placeholderData: (previousData) => previousData,
     },
   });
 };
@@ -102,28 +107,26 @@ export const useFetchSolicitudById = (id: number | string | undefined | null) =>
   });
 };
 
-// --- HELPER DE INVALIDACIÓN ---
-const useSolicitudInvalidator = () => {
-  const queryClient = useQueryClient();
-  return () => {
-    queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
-    invalidateExpedientesList(queryClient);
-    queryClient.invalidateQueries({
-      queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas-sin-solicitud"],
-    });
-  };
-};
-
 // --- MUTATIONS (CREAR, EDITAR, ELIMINAR) ---
 
 export const useCreateSolicitud = () => {
-  const invalidate = useSolicitudInvalidator();
+  const queryClient = useQueryClient();
+
   return useApiCreate<SolicitudCard, FormData | SolicitudCreateFormData>({
     url: "/api/solicitudes/",
     options: {
-      onSuccess: () => {
+      onSuccess: (newSolicitud) => {
+        // PREPEND: Agrega la nueva solicitud al inicio de todas las listas
+        prependToPaginatedCache<SolicitudCard>(
+          queryClient,
+          SOLICITUDES_QUERY_KEY,
+          newSolicitud
+        );
+
+        // Invalida expedientes (la nueva solicitud afecta al expediente padre)
+        queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
+
         toast.success("Solicitud creada correctamente");
-        invalidate();
       },
       onError: (error: Error) => toast.error(error.message),
     },
@@ -131,14 +134,25 @@ export const useCreateSolicitud = () => {
 };
 
 export const useUpdateSolicitud = () => {
-  const invalidate = useSolicitudInvalidator();
-  return useApiUpdate<SolicitudCard, FormData | SolicitudUpdateFormData>({
+  const queryClient = useQueryClient();
+
+  return useApiUpdate<Solicitud, FormData | SolicitudUpdateFormData>({
     baseUrl: "/api/solicitudes",
     method: "PATCH",
     options: {
-      onSuccess: () => {
+      onSuccess: (updatedSolicitud) => {
+        // MERGE: Actualiza la solicitud PRESERVANDO el expediente del caché viejo
+        mergeUpdateInPaginatedCache<SolicitudCard>(
+          queryClient,
+          SOLICITUDES_QUERY_KEY,
+          updatedSolicitud as unknown as SolicitudCard,
+          ["expediente"]
+        );
+
+        // Invalida expedientes (para sincronizar la otra vista)
+        queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
+
         toast.success("Solicitud actualizada correctamente");
-        invalidate();
       },
       onError: (error: Error) => toast.error(error.message),
     },
@@ -146,13 +160,23 @@ export const useUpdateSolicitud = () => {
 };
 
 export const useDeleteSolicitud = () => {
-  const invalidate = useSolicitudInvalidator();
+  const queryClient = useQueryClient();
+
   return useApiDelete({
     baseUrl: "/api/solicitudes",
     options: {
-      onSuccess: () => {
+      onSuccess: (_data, id) => {
+        // REMOVE: Elimina la solicitud de todas las listas paginadas
+        removeFromPaginatedCache<SolicitudCard>(
+          queryClient,
+          SOLICITUDES_QUERY_KEY,
+          id
+        );
+
+        // Invalida expedientes (el expediente padre ya no tiene solicitud)
+        queryClient.invalidateQueries({ queryKey: EXPEDIENTES_QUERY_KEY });
+
         toast.success("Solicitud eliminada");
-        invalidate();
       },
       onError: (error: Error) => toast.error(error.message),
     },
