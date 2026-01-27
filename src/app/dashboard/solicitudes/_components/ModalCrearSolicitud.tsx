@@ -21,7 +21,7 @@ interface SolicitudModalProps {
   expediente: { id: string; id_publico: string } | null;
   // ...O una solicitud existente para editar
   solicitud?: any | null;
-  onSave: (data: FormData) => Promise<void>;
+  onSave: (data: SolicitudUpdateFormData) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -34,7 +34,7 @@ export default function ModalSolicitudForm({
   onSave,
   isLoading = false,
 }: SolicitudModalProps) {
-  const handleSave = async (formData: FormData) => {
+  const handleSave = async (formData: SolicitudUpdateFormData) => {
     try {
       await onSave(formData);
       onClose();

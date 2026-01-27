@@ -6,7 +6,6 @@ import type { ZodType } from "zod";
 import api from "@/lib/api/config";
 import { handleApiError } from "@/lib/api/error-handler";
 import { buildPayload } from "@/lib/api-helper/payloadBuilder";
-import { formDataToObject } from "@/app/dashboard/expedientes/_components/ShellExpedientes";
 
 type UpdateVariables<TPayload> = { id: number | string; data: TPayload };
 

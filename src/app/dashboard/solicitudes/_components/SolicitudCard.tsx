@@ -52,9 +52,7 @@ import type {
   SolicitudCard as SolicitudCardType,
   SolicitudUpdateFormData,
 } from "@/validations/solicitudes";
-import { formDataToObject } from "../../expedientes/_components/ShellExpedientes";
 import {
-  useCreateSolicitud,
   useUpdateSolicitud,
 } from "../_hooks/useSolicitudes";
 import ModalSolicitudForm from "./ModalCrearSolicitud";
@@ -135,7 +133,7 @@ interface SolicitudCardProps {
 export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
   const [isModalSolicitudOpen, setIsModalSolicitudOpen] = useState(false);
   const SolicitudupdateMutation = useUpdateSolicitud();
-  const handleSaveSolicitud = async (data: FormData) => {
+  const handleSaveSolicitud = async (data: SolicitudUpdateFormData) => {
     await SolicitudupdateMutation.mutateAsync({ id: solicitud.id, data });
   };
 

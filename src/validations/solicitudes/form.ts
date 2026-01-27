@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ESTADOSFLAT } from "@/lib/data/solicitud/estados";
 import { AnexoUISchema } from "../anexos";
+import { createRootSchema } from "../root";
 
 
 // =====================================================================
@@ -19,10 +20,7 @@ const SolicitudBaseFields = {
 
 export const SolicitudCreateSchema = z.object({
   ...SolicitudBaseFields,
-  
-  // OBLIGATORIO SOLO AL CREAR
   expediente: z.string().min(1, "Debe vincular un expediente."),
-  
   estado: z.enum(ESTADOSFLAT).default("EN_GESTION_MP"),
   finalizado: z.boolean().default(false).optional(),
 }).superRefine((data, ctx) => {
@@ -71,6 +69,8 @@ export const SolicitudUpdateSchema = z.object({
 });
 
 export type SolicitudUpdateFormData = z.infer<typeof SolicitudUpdateSchema>;
+
+
 
 // =====================================================================
 // 4. COMENTARIOS

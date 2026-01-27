@@ -3,10 +3,8 @@
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
-  AlertCircle,
   ArrowLeft,
   Briefcase,
-  Building2,
   Calendar,
   CheckCircle2,
   Clock,
@@ -14,17 +12,14 @@ import {
   ExternalLink,
   FileText,
   Hash,
-  History,
   Layers,
   Mail,
-  MapPin,
   MessageSquare,
   Paperclip,
   Phone,
   Send,
   Timer,
   User,
-  Users,
   Activity,
   FileSearch
 } from "lucide-react";
@@ -48,6 +43,8 @@ import { useFetchExpedienteById } from "../_hooks/useExpedientes";
 // --- MODALES Y FORMS ---
 import ModalSolicitudForm from "../../solicitudes/_components/ModalCrearSolicitud";
 import { CommentSection } from "../../solicitudes/_components/modal/ModalComentario/ComentarioRespuesta/CommentSection";
+import { ExpedienteCreateFormData, ExpedienteUpdateFormData } from "@/validations/expedientes";
+import { SolicitudCreateFormData, SolicitudUpdateFormData } from "@/validations/solicitudes";
 
 // =====================================================================
 // HELPERS
@@ -59,7 +56,7 @@ const DetailRow = ({ label, value, icon: Icon }: any) => (
       {Icon && <Icon className="w-3 h-3" />}
       {label}
     </p>
-    <p className="text-sm font-medium text-foreground break-words leading-snug">
+    <p className="text-sm font-medium text-foreground wrap-break-word leading-snug">
       {value || <span className="italic text-muted-foreground/40">--</span>}
     </p>
   </div>
@@ -100,11 +97,11 @@ export default function ExpedienteDetailPage() {
   const SolicitudcreateMutation = useCreateSolicitud();
   const SolicitudupdateMutation = useUpdateSolicitud();
 
-  const handleSaveSolicitud = async (data: FormData) => {
+  const handleSaveSolicitud = async (data: SolicitudCreateFormData | SolicitudUpdateFormData) => {
     if (expediente && !expediente.solicitud) {
-      await SolicitudcreateMutation.mutateAsync(data);
+      await SolicitudcreateMutation.mutateAsync(data as SolicitudCreateFormData);
     } else if (expediente?.solicitud) {
-      await SolicitudupdateMutation.mutateAsync({ id: expediente.solicitud.id, data });
+      await SolicitudupdateMutation.mutateAsync({ id: expediente.solicitud.id, data } as { id: number | string; data: SolicitudUpdateFormData });
     }
     setIsModalSolicitudOpen(false);
   };

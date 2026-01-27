@@ -1,35 +1,32 @@
+import { AnexoItem } from "@/validations/anexos";
 
-export interface AnexoUIItem {
-  id?: string | null;
+export type AnexoAction = "create" | "update" | "delete" | "none";
+
+export type AnexoPayload = {
+  action: Exclude<AnexoAction, "none">;
   descripcion: string;
-  file?: File | string | null;
-  // CAMBIO: Usamos 'action' en lugar de 'status'
-  action: "create" | "update" | "delete" | "none";
-}
+  id?: string;
+  file?: File | null;
+};
 
-export function prepareAnexosPayload(anexos: AnexoUIItem[]) {
-  // 1. Filtrado Lógico: Si no hay acción, no existe para el backend.
-  const anexosActivos = anexos.filter((a) => a.action !== "none");
+export function prepareAnexosPayload(
+  anexos: AnexoItem[]
+): AnexoPayload[] {
+  return anexos
+    // 1️⃣ Quitamos los que no hacen nada
+    .filter(
+      (
+        a
+      ): a is AnexoItem & {
+        action: Exclude<AnexoAction, "none">;
+      } => a.action !== "none"
+    )
 
-  // 2. Mapeo y Limpieza
-  return anexosActivos.map((anexo) => {
-    // Estructura base que espera tu Serializer/Pydantic
-    const payloadItem: Record<string, any> = {
+    // 2️⃣ Mapeamos al payload que espera el backend
+    .map((anexo) => ({
       action: anexo.action,
-      descripcion: anexo.descripcion || "", // Aseguramos string
-    };
-
-    // A. Manejo de ID (Solo si existe)
-    if (anexo.id) {
-      payloadItem.id = anexo.id;
-    }
-
-    if (anexo.file instanceof File) {
-      payloadItem.file = anexo.file; 
-    } else {
-      payloadItem.file = null; 
-    }
-
-    return payloadItem;
-  });
+      descripcion: anexo.descripcion ?? "",
+      id: anexo.id ?? undefined,
+      file: anexo.file instanceof File ? anexo.file : null,
+    }));
 }

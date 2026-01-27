@@ -18,9 +18,10 @@ import { SmartCollaboratorsSelect } from "./SmartCollaboratorsSelect";
 import { getFormPermissions } from "@/lib/FormsPermissions";
 import type { LoginUserData } from "@/schemas/auth";
 
-// --- UTILS (NUEVO SISTEMA) ---
- // Tu limpiador lógico
+// --- UTILS ---
 import { useSolicitudUI } from "../../_hooks/useSolicitudUI";
+import { prepareAnexosPayload } from "@/utils/FormPermissions/FormAnexos/formDataBuilderRoot";
+import { buildApiPayload } from "@/utils/root";
 
 // --- ZOD & TYPES ---
 import {
@@ -29,10 +30,10 @@ import {
   type SolicitudCreateFormData,
   type SolicitudUpdateFormData
 } from "@/validations/solicitudes";
-import { prepareAnexosPayload } from "@/utils/FormPermissions/FormAnexos/formDataBuilderRoot";
-import { buildApiPayload } from "@/utils/root";
+import { SolicitudCard } from "@/validations/expedientes";
+import { AnexoItem } from "@/validations/anexos";
 
-// Unión de tipos del Formulario (UI)
+// Unión de tipos para el formulario genérico
 type SolicitudFormValues = SolicitudCreateFormData | SolicitudUpdateFormData;
 
 // =====================================================================
@@ -65,11 +66,11 @@ const LocalMaterialFieldWrapper = ({ children, field, error, labelId }: FieldWra
 );
 
 interface SolicitudFormProps {
-  solicitud?: any; 
+  solicitud?: SolicitudCard; 
   expedienteBase?: { id: string; id_publico: string } | null;
   currentUser: LoginUserData;
-  // Aceptamos FormData o el Objeto original según lo que retorne el builder
-  onSave: (payload: FormData ) => Promise<void>; 
+  // Aceptamos cualquier payload válido para la API (FormData o JSON plano)
+  onSave: (payload: any) => Promise<void>; 
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -83,124 +84,109 @@ export default function SolicitudForm({
   isLoading,
 }: SolicitudFormProps) {
   
-  // 1. ESTADO "EN VIVO"
+  // 1. ESTADO "EN VIVO" (Para actualizar selectores dependientes)
   const [liveUser, setLiveUser] = useState<any>(null);
 
-  // 2. Detectar Modo
+  // 2. DETECTAR MODO Y PERMISOS
   const { isEditing, permissions } = useMemo(() => {
     const editing = !!solicitud;
+    // Si estamos editando, usamos la acción 'SolicitudActualizar', si no 'SolicitudCrear'
     const formAction = editing ? "SolicitudActualizar" : "SolicitudCrear";
     const perms = getFormPermissions(currentUser.rol, formAction as any);
     return { isEditing: editing, permissions: perms };
   }, [solicitud, currentUser.rol]);
 
-  // 3. Selección del Schema
-  const currentSchema = isEditing ? SolicitudUpdateSchema : SolicitudCreateSchema;
-  
-  // 4. UI Section
-  const dynamicFormSections = useSolicitudUI(permissions, currentUser.rol);
-
-  // 5. Datos Iniciales
-  const initialData = useMemo(() => {
-    const defaults = {
-      usuario_asignado: null,
-      usuarios_adjuntados: [],
-      anexos: [],
-      finalizado: false,
-      estado: "EN_GESTION_MP",
-      expediente: "", 
-    };
-
+  // 3. SELECCIÓN DE VALORES INICIALES (Tipado Estricto)
+  const formDefaultValues = useMemo(() => {
+    // CASO A: EDICIÓN (Schema: SolicitudUpdateSchema)
     if (isEditing && solicitud) {
-      return {
-        ...defaults,
-        expediente: String(expedienteBase!.id),
-        usuario_asignado: solicitud.usuario_asignado?.id || null,
-        // Mapeo seguro de IDs
+      const updateData: SolicitudUpdateFormData = {
+        usuario_asignado: solicitud.usuario_asignado?.id,
+        // Mapeo defensivo para colaboradores
         usuarios_adjuntados: solicitud.usuarios_adjuntados?.map((u: any) => u.usuario?.id || u.id || u) || [],
         estado: solicitud.estado,
-        finalizado: solicitud.finalizado,
-        // Transformar anexos del backend a formato UI (action: none)
-        anexos: solicitud.anexos?.map((a: any) => ({ 
+        finalizado: solicitud.finalizado ?? false,
+        // Transformamos anexos del backend a formato UI (action: none para que no se re-suban)
+        anexos: solicitud.anexos?.map((a) => ({ 
             id: a.id,
             descripcion: a.descripcion,
             file: a.archivo_anexo, // URL string
             action: "none"
-        })) || [],
+        }) as AnexoItem) || [],
       };
+      return updateData;
     }
 
-    if (expedienteBase) {
-      return {
-        ...defaults,
-        expediente: String(expedienteBase.id), 
-        estado: "EN_GESTION_MP",
-      };
-    }
-   
-    return defaults;
+    // CASO B: CREACIÓN (Schema: SolicitudCreateSchema)
+    // Aquí el expediente es obligatorio
+    const createData: SolicitudCreateFormData = {
+      expediente: expedienteBase!.id, 
+      usuario_asignado: null,
+      usuarios_adjuntados: [],
+      anexos: [],
+      estado: "EN_GESTION_MP",
+      finalizado: false,
+    };
+    return createData;
+
   }, [isEditing, solicitud, expedienteBase]);
 
-  // ===========================================================================
-  // 6. EL NUEVO SUBMIT REFACTORIZADO (Limpio y Robusto)
-  // ===========================================================================
+  // 4. SELECCIÓN DEL SCHEMA CORRECTO
+  const currentSchema = isEditing ? SolicitudUpdateSchema : SolicitudCreateSchema;
+  
+  // 5. DEFINICIÓN DE SECCIONES UI
+  const dynamicFormSections = useSolicitudUI(permissions, currentUser.rol);
+
+  // 6. MANEJO DEL ENVÍO (Limpio y Robusto)
   const handleSubmit: SubmitHandler<SolicitudFormValues> = async (values) => {
     try {
-      // A. Partimos de los valores del formulario
+      // A. Clonamos los valores para no mutar el objeto original del form
       const payloadData: any = { ...values };
 
-      // B. LIMPIEZA POR PERMISOS 
-      // Si el permiso es falso, quitamos la clave del objeto para no enviarla.
-
+      // B. LIMPIEZA POR PERMISOS DE NEGOCIO
+      
       // 1. Estado y Finalización
-      if (!permissions.canEditEstado) {
-        delete payloadData.estado;
-      }
-
-      if (!permissions.canEditFinalizado) {
-        delete payloadData.finalizado;
-      }
+      if (!permissions.canEditEstado) delete payloadData.estado;
+      if (!permissions.canEditFinalizado) delete payloadData.finalizado;
 
       // 2. Usuario Principal
-      if (!permissions.canEditUsuarioAsignado) {
-        delete payloadData.usuario_asignado;
-      }
+      if (!permissions.canEditUsuarioAsignado) delete payloadData.usuario_asignado;
 
-      // 3. Colaboradores (Usuarios Adjuntados)
+      // 3. Colaboradores
       if (!permissions.canEditUsuariosAdjuntados) {
         delete payloadData.usuarios_adjuntados;
       } else {
-        // Si tiene permiso pero está vacío, aseguramos el array para el backend
-        if (values.usuarios_adjuntados?.length === 0) {
-          payloadData.usuarios_adjuntados = [];
-        }
+        // Aseguramos array vacío si es null/undefined para limpiar la relación
+        if (!payloadData.usuarios_adjuntados) payloadData.usuarios_adjuntados = [];
       }
 
-      // 4. Procesar Anexos (Solo si tiene permiso)
+      // 4. Anexos / Evidencias
       if (permissions.canEditEvidencia) {
-        // Transformamos la lista UI a la lista limpia [{action, file, descripcion}]
+        // prepareAnexosPayload filtra los 'none' y prepara los 'create'/'delete'
         payloadData.anexos = prepareAnexosPayload(values.anexos || []);
       } else {
-        // Si no tiene permiso, quitamos el campo totalmente
         delete payloadData.anexos;
       }
 
-      // C. El Expediente es de solo lectura, pero suele ser necesario enviarlo 
-      // en la creación. En actualización podrías borrarlo si el backend no lo permite cambiar.
+      // C. LIMPIEZA ESTRUCTURAL (Expediente)
+      // En modo edición, el expediente no debe viajar nunca.
       if (isEditing) {
         delete payloadData.expediente;
       }
 
-      // D. Construcción Automática (FormData + JSON Tokenizado)
+      // D. CONSTRUCCIÓN DEL PAYLOAD FINAL (FormData con JSON tokenizado)
+      // Esta función se encarga de separar los Files reales del JSON data
       const finalPayload = buildApiPayload(payloadData);
       
-      await onSave(finalPayload as any);
+      await onSave(finalPayload);
       
     } catch (error) {
       console.error("Error crítico submit solicitud:", error);
-      toast.error("Error al procesar la solicitud.");
+      toast.error("Error al procesar la solicitud. Revise los datos.");
     }
   };
+
+  // Helper para mostrar texto del expediente
   const expedienteDisplayText = 
     expedienteBase?.id_publico || 
     (solicitud?.expediente as any)?.id_publico || 
@@ -209,14 +195,13 @@ export default function SolicitudForm({
   return (
     <GenericForm<SolicitudFormValues>
       schema={currentSchema}
-      initialData={initialData}
+      initialData={formDefaultValues}
       formSections={dynamicFormSections}
       globalFieldWrapper={LocalMaterialFieldWrapper}
       onSubmit={handleSubmit}
       onCancel={onCancel}
       isLoading={isLoading}
       submitButtonText={isEditing ? "Guardar Cambios" : "Crear Solicitud"}
-      
       customFields={{
         // A. ESTADO
         estado: (methods) => (
@@ -231,7 +216,7 @@ export default function SolicitudForm({
             />
           </div>
         ),
-
+        
         // B. USUARIO ASIGNADO
         usuario_asignado: (methods) => (
           <div className="col-span-12 md:col-span-6">
@@ -245,14 +230,20 @@ export default function SolicitudForm({
           </div>
         ),
 
-        // C. EXPEDIENTE
+        // C. EXPEDIENTE (Solo Lectura Visual)
         expediente: (methods) => (
           <LocalMaterialFieldWrapper
             field={{ name: "expediente", label: "Expediente Vinculado" } as any}
             labelId="expediente"
+            // Solo mostramos error si estamos creando, ya que en update no existe el campo
             error={!isEditing ? (methods.formState.errors as any).expediente : undefined}
           >
-            <input type="hidden" {...methods.register("expediente")} />
+            {/* Solo registramos el input oculto si estamos creando. 
+                En Update el campo no existe en el esquema, así que no lo registramos. */}
+            {!isEditing && (
+              <input type="hidden" {...methods.register("expediente")} />
+            )}
+            
             <div className="flex items-center h-10 w-full border-b border-slate-200 bg-slate-50/50 px-0 text-sm cursor-not-allowed">
               <div className="mr-2 text-muted-foreground">
                 <Lock className="h-3.5 w-3.5" />

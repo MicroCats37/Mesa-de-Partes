@@ -4,7 +4,7 @@ export const AnexoUISchema = z
   .object({
     // 1. SEMÁNTICA BACKEND: Usamos tus verbos exactos
     // 'none' es el estado "quieto" (existente sin cambios)
-    action: z.enum(["create", "update", "delete", "none"]).default("create"),
+    action: z.enum(["create", "update", "delete", "none"]).default("none"),
     // ID: Opcional para 'create', Obligatorio para 'update'/'delete'
     id: z.string().optional().nullable(),
 

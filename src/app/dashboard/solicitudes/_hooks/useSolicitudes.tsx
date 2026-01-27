@@ -2,9 +2,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
+
+// IMPORTANTE: Asegúrate de importar tu instancia de axios aquí
+// Si tu useApiQuery usa una instancia interna, necesitaremos importar la misma para el prefetch
+
+
 import { useApiCreate } from "@/hooks/useApiCreate";
 import { useApiDelete } from "@/hooks/useApiDelete";
-// Hooks genéricos base
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useApiUpdate } from "@/hooks/useApiUpdate";
 
@@ -13,15 +17,16 @@ import {
   SolicitudCardSchema,
   SolicitudCreateFormData,
   SolicitudUpdateFormData,
-
 } from "@/validations/solicitudes";
 
 import {
   EXPEDIENTES_QUERY_KEY,
   invalidateExpedientesList,
 } from "../../expedientes/_hooks/useExpedientes";
+import api from "@/lib/api/config";
 
-// --- ESQUEMAS DE RESPUESTA ---
+// --- ESQUEMAS Y TIPOS ---
+
 const SolicitudPaginatedResponseSchema = z.object({
   count: z.number(),
   next: z.string().nullable(),
@@ -29,81 +34,66 @@ const SolicitudPaginatedResponseSchema = z.object({
   results: z.array(SolicitudCardSchema),
 });
 
-export type SolicitudPaginatedResponse = z.infer<
-  typeof SolicitudPaginatedResponseSchema
->;
+export type SolicitudPaginatedResponse = z.infer<typeof SolicitudPaginatedResponseSchema>;
 
-/** * TIPO FLEXIBLE PARA QUERY PARAMS
- * Permite cualquier string como llave para soportar filtros dinámicos del backend
- */
-export type SolicitudQueryParams = Record<
-  string,
-  string | number | boolean | undefined
->;
+export type SolicitudQueryParams = Record<string, string | number | boolean | undefined>;
 
 export const SOLICITUDES_QUERY_KEY = ["solicitudes"] as const;
 
-// --- HELPER DE INVALIDACIÓN ---
-const useSolicitudInvalidator = () => {
-  const queryClient = useQueryClient();
-  return () => {
-    // Invalida todas las versiones de solicitudes
-    queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
-    // Invalida expedientes para mantener sincronía
-    invalidateExpedientesList(queryClient);
-    queryClient.invalidateQueries({
-      queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas-sin-solicitud"],
-    });
-  };
+// --- 1. CONFIGURACIÓN DE ENDPOINTS (MAPA DE VISTAS) ---
+// Aquí definimos qué URL corresponde a cada pestaña
+const ENDPOINT_MAP: Record<string, string> = {
+  "": "/api/solicitudes/?view=card", // Vista por defecto (Todas)
+  "asignadas": "/api/solicitudes/asignadas/?view=card",
+  "creadas": "/api/solicitudes/creadas/?view=card",
+  "mi-area": "/api/solicitudes/mi-area/?view=card",
+  "adjuntadas": "/api/solicitudes/adjuntadas/?view=card",
 };
 
-// --- HOOKS DE CONSULTA ---
+// --- 2. FUNCIÓN DE FETCH (PARA PREFETCHING) ---
+// Esta función vive fuera del hook para poder usarla en onMouseEnter
+export const fetchSolicitudesFn = async (viewType: string, params?: SolicitudQueryParams) => {
+  const currentView = viewType || "";
+  const endpoint = ENDPOINT_MAP[currentView] || ENDPOINT_MAP[""];
+  
+  // Usamos tu instancia de axios (api)
+  const { data } = await api.get(endpoint, { params });
+  return data;
+};
 
-/** * Obtiene todas las solicitudes con filtros dinámicos
- * @param params - Objeto con filtros (ej: { search: 'abc', estado: 'PEN', page: 1 })
- */
-export const useFetchSolicitudes = (params?: SolicitudQueryParams) => {
+// --- 3. HOOK DINÁMICO (LA SOLUCIÓN) ---
+// Reemplaza a todos los hooks individuales (asignadas, creadas, etc.)
+export const useFetchSolicitudesDinamicas = (
+  viewType: string | undefined,
+  params?: SolicitudQueryParams
+) => {
+  const currentView = viewType || "";
+  const url = ENDPOINT_MAP[currentView] || ENDPOINT_MAP[""];
+
   return useApiQuery({
-    // La inclusión de params en la queryKey permite que React Query
-    // detecte cambios en la URL y haga refetch automáticamente.
-    queryKey: [...SOLICITUDES_QUERY_KEY, "list", params],
-    url: "/api/solicitudes/?view=card",
+    // La clave incluye la vista actual, así React Query sabe separar el caché
+    queryKey: [...SOLICITUDES_QUERY_KEY, currentView, params],
+    url: url,
     params: params as Record<string, unknown> | undefined,
     schema: SolicitudPaginatedResponseSchema,
     queryOptions: {
-      staleTime: Infinity, // 5 min
-      // Mantiene los datos actuales en pantalla mientras se cargan los filtrados (evita parpadeos)
-      placeholderData: (previousData) => previousData,
+      staleTime: 1000 * 60 * 5, // 5 minutos
+      // Esto mantiene los datos viejos visibles mientras cargan los nuevos (adiós parpadeos)
+      placeholderData: (previousData) => previousData, 
     },
   });
 };
 
-/**
- * Obtiene el detalle de una solicitud específica por su ID
- * @param id - El ID de la solicitud (number o string)
- */
-export const useFetchSolicitudById = (
-  id: number | string | undefined | null,
-) => {
+// --- 4. HOOKS ESPECÍFICOS (Detalle) ---
+
+export const useFetchSolicitudById = (id: number | string | undefined | null) => {
   return useApiQuery({
-    // 1. QueryKey única incluyendo el ID para cachear por separado cada solicitud
     queryKey: [...SOLICITUDES_QUERY_KEY, "detail", id],
-
-    // 2. URL dinámica. Si no hay ID, pasamos null para que useApiQuery lo maneje (o el enabled lo bloquee)
     url: id ? `/api/solicitudes/${id}/` : null,
-
-    // 3. Schema para validar un SOLO objeto solicitud (no paginado)
     schema: SolicitudCardSchema,
-
-    // 4. Opciones de React Query
     queryOptions: {
-      // Solo se ejecuta si existe un ID válido
       enabled: !!id,
-
-      // Mantiene la data en caché por 5 minutos antes de considerarla "vieja"
       staleTime: 1000 * 60 * 5,
-
-      // Si falla, no reintentar infinitamente si es un 404
       retry: (failureCount, error) => {
         if (error.response?.status === 404) return false;
         return failureCount < 2;
@@ -112,58 +102,24 @@ export const useFetchSolicitudById = (
   });
 };
 
-/** Obtiene solicitudes asignadas con filtros */
-export const useFetchSolicitudesAsignadas = (params?: SolicitudQueryParams) => {
-  return useApiQuery({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "asignadas", params],
-    url: "/api/solicitudes/asignadas/?view=card",
-    params: params as Record<string, unknown> | undefined,
-    schema: SolicitudPaginatedResponseSchema,
-    queryOptions: { placeholderData: (previousData) => previousData },
-  });
+// --- HELPER DE INVALIDACIÓN ---
+const useSolicitudInvalidator = () => {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
+    invalidateExpedientesList(queryClient);
+    queryClient.invalidateQueries({
+      queryKey: [...EXPEDIENTES_QUERY_KEY, "creadas-sin-solicitud"],
+    });
+  };
 };
 
-/** Obtiene solicitudes creadas por el usuario con filtros */
-export const useFetchSolicitudesCreadas = (params?: SolicitudQueryParams) => {
-  return useApiQuery({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "creadas", params],
-    url: "/api/solicitudes/creadas/?view=card",
-    params: params as Record<string, unknown> | undefined,
-    schema: SolicitudPaginatedResponseSchema,
-    queryOptions: { placeholderData: (previousData) => previousData },
-  });
-};
-
-/** Obtiene solicitudes del área del usuario con filtros */
-export const useFetchSolicitudesMiArea = (params?: SolicitudQueryParams) => {
-  return useApiQuery({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "mi-area", params],
-    url: "/api/solicitudes/mi-area/?view=card",
-    params: params as Record<string, unknown> | undefined,
-    schema: SolicitudPaginatedResponseSchema,
-    queryOptions: { placeholderData: (previousData) => previousData },
-  });
-};
-
-export const useFetchSolicitudesAdjuntadas = (
-  params?: SolicitudQueryParams,
-) => {
-  return useApiQuery({
-    queryKey: [...SOLICITUDES_QUERY_KEY, "adjuntadas", params],
-    url: "/api/solicitudes/adjuntadas/?view=card",
-    params: params as Record<string, unknown> | undefined,
-    schema: SolicitudPaginatedResponseSchema,
-    queryOptions: { placeholderData: (previousData) => previousData },
-  });
-};
-
-// --- HOOKS DE ACCIÓN (MUTATIONS) ---
+// --- MUTATIONS (CREAR, EDITAR, ELIMINAR) ---
 
 export const useCreateSolicitud = () => {
   const invalidate = useSolicitudInvalidator();
   return useApiCreate<SolicitudCard, FormData | SolicitudCreateFormData>({
     url: "/api/solicitudes/",
-
     options: {
       onSuccess: () => {
         toast.success("Solicitud creada correctamente");
@@ -179,7 +135,6 @@ export const useUpdateSolicitud = () => {
   return useApiUpdate<SolicitudCard, FormData | SolicitudUpdateFormData>({
     baseUrl: "/api/solicitudes",
     method: "PATCH",
-    //schema: SolicitudCardSchema,
     options: {
       onSuccess: () => {
         toast.success("Solicitud actualizada correctamente");

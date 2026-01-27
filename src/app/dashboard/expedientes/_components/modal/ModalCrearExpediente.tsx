@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Expediente, ExpedienteFormData } from "@/validations/expedientes";
+import type { Expediente, ExpedienteCreateFormData, ExpedienteUpdateFormData } from "@/validations/expedientes";
 import ExpedienteForm from "../forms/ExpedienteForm";
 
 interface ExpedienteModalProps {
@@ -15,7 +15,7 @@ interface ExpedienteModalProps {
   onClose: () => void;
   // Al pasar null, el formulario sabe que es modo "Crear"
   expediente?: Expediente | null;
-  onSave: (data: FormData) => Promise<void>;
+  onSave: (data: ExpedienteCreateFormData | ExpedienteUpdateFormData) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -26,7 +26,7 @@ export default function ModalExpedienteForm({
   onSave,
   isLoading = false,
 }: ExpedienteModalProps) {
-  const handleSave = async (data:FormData) => {
+  const handleSave = async (data:ExpedienteCreateFormData | ExpedienteUpdateFormData) => {
     try {
       // 1. Esperamos a que la mutación del padre termine
       await onSave(data);
