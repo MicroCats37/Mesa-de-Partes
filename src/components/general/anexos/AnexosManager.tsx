@@ -47,14 +47,14 @@ export const AnexosManager = <T extends FieldValues>({
   name,
   label = "Anexos Adjuntos",
 }: AnexosManagerProps<T>) => {
-  
+
   // 🔥 FIX 1: Agregamos keyName: "_rhfId".
   // Esto obliga a la librería a guardar su ID interno en '_rhfId' 
   // y dejar tu campo 'id' (el de la BD) intacto.
   const { fields, append, update, remove, replace } = useFieldArray({
     control,
     name,
-    keyName: "_rhfId", 
+    keyName: "_rhfId",
   });
 
   // Estados para AGREGAR
@@ -97,7 +97,7 @@ export const AnexosManager = <T extends FieldValues>({
           index: number;
           id?: string;
           // 🔥 FIX 2: Definimos que ahora existe _rhfId para usarlo en las keys
-          _rhfId: string; 
+          _rhfId: string;
         },
     )
     .filter((f) => f.action !== "delete");
@@ -158,7 +158,7 @@ export const AnexosManager = <T extends FieldValues>({
       // 🔥 FIX 3: Aseguramos explícitamente que el ID se mantenga.
       // Como ahora usamos _rhfId para lo interno, originalItem.id 
       // tiene el valor correcto de la BD (o null si es nuevo).
-      id: originalItem.id 
+      id: originalItem.id
     };
 
     // @ts-expect-error
@@ -207,9 +207,9 @@ export const AnexosManager = <T extends FieldValues>({
 
       {/* FORMULARIO AGREGAR */}
       {isAdding && (
-        <Card className="p-4 border-dashed bg-blue-50/50 border-blue-200 animate-in slide-in-from-top-2">
+        <Card className="p-4 border-dashed bg-muted/20 border-muted-foreground/30 animate-in slide-in-from-top-2">
           <div className="grid gap-4">
-            <h4 className="text-sm font-semibold text-blue-700">
+            <h4 className="text-sm font-semibold text-foreground">
               Nuevo Documento
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -259,11 +259,11 @@ export const AnexosManager = <T extends FieldValues>({
                 // 🔥 FIX 4: Usamos _rhfId como key. Esto es VITAL para que React
                 // no pierda el estado al reordenar o filtrar.
                 key={item._rhfId || `edit-${item.index}`}
-                className="p-3 border-orange-200 bg-orange-50/30"
+                className="p-3 border-amber-200 bg-amber-50/30"
               >
                 <div className="grid gap-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-orange-600 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
                       Editando
                     </span>
                   </div>
@@ -299,7 +299,7 @@ export const AnexosManager = <T extends FieldValues>({
                       type="button"
                       size="sm"
                       onClick={() => saveEdit(item.index, item)}
-                      className="h-7 text-xs bg-orange-600 hover:bg-orange-700"
+                      className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white"
                     >
                       <Check className="w-3 h-3 mr-1" /> Actualizar
                     </Button>
@@ -330,7 +330,7 @@ export const AnexosManager = <T extends FieldValues>({
             >
               <div className="flex items-center gap-3 overflow-hidden">
                 <div
-                  className={`p-2.5 rounded-lg shrink-0 ${item.action === "create" ? "bg-green-100 text-green-700" : item.action === "update" ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600"}`}
+                  className={`p-2.5 rounded-lg shrink-0 ${item.action === "create" ? "bg-emerald-100 text-emerald-700" : item.action === "update" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}
                 >
                   <Paperclip className="h-4 w-4" />
                 </div>
@@ -344,7 +344,7 @@ export const AnexosManager = <T extends FieldValues>({
                     {item.action === "create" && (
                       <Badge
                         variant="outline"
-                        className="h-4 px-1 text-[9px] bg-green-50 text-green-700 border-green-200"
+                        className="h-4 px-1 text-[9px] bg-emerald-50 text-emerald-700 border-emerald-200"
                       >
                         Nuevo
                       </Badge>
@@ -352,7 +352,7 @@ export const AnexosManager = <T extends FieldValues>({
                     {item.action === "update" && (
                       <Badge
                         variant="outline"
-                        className="h-4 px-1 text-[9px] bg-orange-50 text-orange-700 border-orange-200"
+                        className="h-4 px-1 text-[9px] bg-amber-50 text-amber-700 border-amber-200"
                       >
                         Editado
                       </Badge>
@@ -367,7 +367,7 @@ export const AnexosManager = <T extends FieldValues>({
                         href={realUrl as string}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-blue-600 hover:underline font-medium hover:text-blue-800"
+                        className="flex items-center gap-1 text-primary hover:underline font-medium hover:text-primary/80"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -383,7 +383,7 @@ export const AnexosManager = <T extends FieldValues>({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-orange-600 hover:bg-orange-50"
+                  className="h-8 w-8 text-muted-foreground hover:text-amber-600 hover:bg-amber-50"
                   onClick={() => startEditing(item.index, item)}
                 >
                   <Pencil className="h-4 w-4" />

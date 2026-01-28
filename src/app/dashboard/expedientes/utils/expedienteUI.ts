@@ -21,7 +21,7 @@ export const expedienteUI: FormSection[] = [
         type: "select",
         options: TIPOS_PERSONA,
         required: true,
-        containerClassName: "col-span-12 md:col-span-6",
+        containerClassName: "col-span-12",
       },
       {
         name: "dni",

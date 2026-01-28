@@ -22,26 +22,28 @@ export default function ModalComentariosSolicitud({
   solicitudActual,
 }: ModalComentariosSolicitudProps) {
   return (
-    <DialogContent className="sm:max-w-xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
-      <DialogHeader className="p-6 border-b bg-background z-10 shrink-0">
-        <DialogTitle className="flex items-center gap-2 text-xl">
+    <DialogContent className="w-full sm:max-w-xl h-[100dvh] sm:h-[80vh] flex flex-col p-0 gap-0 overflow-hidden bg-background">
+      <DialogHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b bg-background z-10 shrink-0">
+        <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
           <MessageSquare className="h-5 w-5 text-primary" />
           Solicitud N° {solicitudActual.id_publico || solicitudActual.id}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="text-xs sm:text-sm">
           Hilo de conversación y seguimiento.
         </DialogDescription>
       </DialogHeader>
 
-      <div className="flex-1 overflow-hidden p-6 bg-muted/10">
-        <CommentSection
-          comentarios={solicitudActual.comentarios || []}
-          solicitudId={String(solicitudActual.id)}
-          expedienteId={solicitudActual.expediente?.id ? String(solicitudActual.expediente.id) : undefined}
-          isFinalizado={solicitudActual.finalizado}
-          variant="modal"
- 
-        />
+      <div className="flex-1 overflow-hidden bg-slate-50 relative">
+        <div className="absolute inset-0 flex flex-col">
+          <CommentSection
+            comentarios={solicitudActual.comentarios || []}
+            solicitudId={String(solicitudActual.id)}
+            expedienteId={solicitudActual.expediente?.id ? String(solicitudActual.expediente.id) : undefined}
+            isFinalizado={solicitudActual.finalizado}
+            variant="modal"
+            showHeader={false}
+          />
+        </div>
       </div>
     </DialogContent>
   );

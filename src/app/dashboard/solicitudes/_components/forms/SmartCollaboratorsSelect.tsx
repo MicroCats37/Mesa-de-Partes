@@ -38,7 +38,7 @@ export function SmartCollaboratorsSelect({
   const { data: usuariosArea, isLoading: isLoadingUsuarios } = useFetchUsuariosPorArea(
     selectedArea || null,
   );
-  
+
   // Hook de todos los usuarios (para mostrar nombres en los tags)
   const { data: allUsuarios } = useFetchUsuarios();
 
@@ -61,16 +61,17 @@ export function SmartCollaboratorsSelect({
 
   const getUserName = (id: number) => {
     const user = allUsuarios?.results.find((u) => u.user.id === id);
-    if (!user) return `Cargando...`; 
+    if (!user) return `Cargando...`;
     return `${user.user.first_name} ${user.user.last_name}`;
   };
 
   return (
-    <div className="space-y-3 p-4 border rounded-lg bg-slate-50/50 w-full overflow-hidden">
-      <Label className="text-sm font-semibold flex items-center gap-2">
-        <Users className="w-4 h-4 text-blue-600 shrink-0" />
-        {label}
-      </Label>
+    <div className="space-y-4 w-full">
+      <div className="flex items-center gap-2">
+        <Label className="text-sm font-medium leading-none">
+          {label}
+        </Label>
+      </div>
 
       {/* TAGS (Usuarios Seleccionados) */}
       <div className="min-h-[40px] p-2 bg-white border rounded-md flex flex-wrap gap-2 w-full">
@@ -101,8 +102,8 @@ export function SmartCollaboratorsSelect({
       </div>
 
       {/* CONTROLES */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-        
+      <div className="grid grid-cols-1 gap-4 w-full">
+
         {/* 1. SELECTOR DE ÁREA MODULARIZADO */}
         <AreaSelect
           value={selectedArea}
@@ -112,9 +113,9 @@ export function SmartCollaboratorsSelect({
 
         {/* 2. SELECTOR DE USUARIO */}
         <div className="space-y-1.5 w-full">
-          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
             <Plus className="w-3 h-3 shrink-0" /> Añadir Usuario
-          </label>
+          </Label>
           <Select
             value=""
             onValueChange={handleAddUser}
@@ -141,7 +142,7 @@ export function SmartCollaboratorsSelect({
                     {u.user.first_name} {u.user.last_name}
                   </SelectItem>
                 ))}
-              
+
               {!isLoadingUsuarios && usuariosArea?.results.length === 0 && (
                 <div className="p-2 text-xs text-center text-muted-foreground">
                   No hay usuarios disponibles

@@ -77,7 +77,7 @@ export function ShellSolicitudes() {
   const finalizadoUrl = searchParams.get("finalizado") || undefined;
 
   useEffect(() => {
-    getUserCookie().then(setUser).catch(() => {});
+    getUserCookie().then(setUser).catch(() => { });
   }, []);
 
   const updateQueryParams = (newParams: Record<string, string | number | undefined>) => {
@@ -119,20 +119,27 @@ export function ShellSolicitudes() {
   );
 
   // --- 5. FETCHING OPTIMIZADO (Solo 1 Hook) ---
-  const { 
-    data: dataResponse, 
-    isLoading, 
-    isError 
+  const {
+    data: dataResponse,
+    isLoading,
+    isError
   } = useFetchSolicitudesDinamicas(viewType, hookParams);
 
   // --- 6. SMART PREFETCH (Magia al pasar el mouse) ---
   const handlePrefetch = (targetView: string | undefined) => {
     const nextView = targetView || "";
-    
+
+    // PARAMETROS CORRECTOS: Forzamos la página 1 (offset 0)
+    // porque al hacer click, el botón resetea la página a 1.
+    const prefetchParams = {
+      ...hookParams,
+      offset: 0,
+    };
+
     // Precargamos usando exactamente la MISMA key que usa el hook
     queryClient.prefetchQuery({
-      queryKey: [...SOLICITUDES_QUERY_KEY, nextView, hookParams],
-      queryFn: () => fetchSolicitudesFn(nextView, hookParams),
+      queryKey: [...SOLICITUDES_QUERY_KEY, nextView, prefetchParams],
+      queryFn: () => fetchSolicitudesFn(nextView, prefetchParams),
       staleTime: 1000 * 60 * 5, // 5 minutos de validez
     });
   };
@@ -148,9 +155,9 @@ export function ShellSolicitudes() {
       {/* TABS DE VISTAS */}
       <div className="mb-6 flex flex-wrap gap-2 border-b pb-4">
         {SOLICITUDES_VIEWS.map(({ value, label, icon: Icon }) => {
-          const isActive = (!searchParams.get("view") && value === undefined) || 
-                           searchParams.get("view") === value;
-          
+          const isActive = (!searchParams.get("view") && value === undefined) ||
+            searchParams.get("view") === value;
+
           return (
             <Button
               key={label}
@@ -161,7 +168,8 @@ export function ShellSolicitudes() {
               className="flex items-center gap-2"
             >
               <Icon className="h-4 w-4" />
-              {label}
+              {label}{" "}
+              {isActive && totalCount > 0 && `(${totalCount})`}
             </Button>
           );
         })}
@@ -259,7 +267,7 @@ export function ShellSolicitudes() {
         <SolicitudList
           user={user}
           // Pasamos la data limpia del hook dinámico
-          data={activeResults} 
+          data={activeResults}
           isLoading={isLoading}
           error={isError ? new Error("Error al cargar") : null}
           currentPage={page}

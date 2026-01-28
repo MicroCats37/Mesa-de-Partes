@@ -5,7 +5,7 @@ import type { SubmitHandler } from "react-hook-form";
 import { toast } from "sonner";
 
 import { GenericForm } from "@/components/general/genericForm/GenericForm";
-import { MaterialFieldWrapper } from "@/components/general/genericForm/ui/MaterialFieldWrapper";
+import { CardFieldWrapper } from "@/components/general/genericForm/ui/CardFieldWrapper";
 import { DatosSolicitanteSection } from "./DatosSolicitanteSection";
 import { SmartFileField } from "./SmartFileField";
 import { AnexosManager } from "@/components/general/anexos/AnexosManager";
@@ -32,7 +32,7 @@ type ExpedienteFormValues = ExpedienteCreateFormData | ExpedienteUpdateFormData;
 interface ExpedienteFormProps {
   expediente?: Expediente | null;
   // Aceptamos FormData o el objeto limpio según lo procese buildApiPayload
-  onSave: (payload: ExpedienteCreateFormData | ExpedienteUpdateFormData) => Promise<void>; 
+  onSave: (payload: ExpedienteCreateFormData | ExpedienteUpdateFormData) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -43,13 +43,13 @@ export default function ExpedienteForm({
   onCancel,
   isLoading,
 }: ExpedienteFormProps) {
-  
+
   // 1. DETECTAR MODO
   const isEditing = !!expediente;
 
   // 2. SELECCIÓN DE VALORES INICIALES (Tipado Estricto)
   const formDefaultValues = useMemo(() => {
-    
+
     // CASO A: EDICIÓN (Mapeo desde Backend -> Frontend)
     if (isEditing && expediente) {
       const updateData: ExpedienteUpdateFormData = {
@@ -67,7 +67,7 @@ export default function ExpedienteForm({
         numero_folios: (expediente as any).numero_folios || 0,
         asunto: expediente.asunto || "",
         observaciones: (expediente as any).observaciones || "",
-        
+
         // MAPEO DE ARCHIVO PRINCIPAL
         // Si viene del backend es un string (URL), lo asignamos a archivo_principal
         archivo_principal: expediente.archivo_principal || undefined,
@@ -100,7 +100,7 @@ export default function ExpedienteForm({
       asunto: "",
       observaciones: "",
       // En creación archivo_principal es undefined al inicio (Zod lo validará como requerido)
-      archivo_principal: null, 
+      archivo_principal: null,
       anexos: []
     };
     return createData;
@@ -138,12 +138,12 @@ export default function ExpedienteForm({
       schema={currentSchema}
       initialData={formDefaultValues}
       formSections={expedienteUI}
-      globalFieldWrapper={MaterialFieldWrapper}
+      globalFieldWrapper={CardFieldWrapper}
       onSubmit={handleSubmit}
       onCancel={onCancel}
       isLoading={isLoading}
       submitButtonText={isEditing ? "Guardar Cambios" : "Registrar Expediente"}
-      
+
       customFields={{
         // 1. SECCIÓN DE DATOS (Agrupa DNI, RUC, Nombres, etc.)
         tipo_persona: (methods) => (
@@ -170,7 +170,7 @@ export default function ExpedienteForm({
           <div className="mb-4">
             <SmartFileField
               control={methods.control}
-              name="archivo_principal" 
+              name="archivo_principal"
               label={isEditing ? "Reemplazar Archivo Principal" : "Archivo Principal del Expediente"}
               error={(methods.formState.errors as any).archivo_principal}
             />

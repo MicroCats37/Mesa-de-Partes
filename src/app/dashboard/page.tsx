@@ -63,7 +63,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* CARD 2: ASIGNADAS A MÍ */}
-        <Card className="p-6 border-l-4 border-l-amber-500 hover:shadow-md transition-shadow">
+        <Card className="p-6 border-l-4 border-l-cip-gold hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-muted-foreground">
@@ -76,14 +76,14 @@ export default function DashboardPage() {
                 Soy el responsable
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-amber-500/10">
-              <FileText className="w-6 h-6 text-amber-600" />
+            <div className="p-3 rounded-lg bg-cip-gold/10">
+              <FileText className="w-6 h-6 text-cip-gold" />
             </div>
           </div>
         </Card>
 
         {/* CARD 3: COLABORACIONES (ADJUNTAS) */}
-        <Card className="p-6 border-l-4 border-l-blue-500 hover:shadow-md transition-shadow">
+        <Card className="p-6 border-l-4 border-l-slate-500 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-muted-foreground">
@@ -96,8 +96,8 @@ export default function DashboardPage() {
                 Estoy adjunto
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-blue-500/10">
-              <Users className="w-6 h-6 text-blue-600" />
+            <div className="p-3 rounded-lg bg-slate-500/10">
+              <Users className="w-6 h-6 text-slate-600" />
             </div>
           </div>
         </Card>
@@ -143,11 +143,10 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-3">
                   {/* Etiqueta para saber si es asignada o colaborador */}
                   <span
-                    className={`px-3 py-1 text-xs font-medium rounded-full ${
-                      item.tipo === "Asignado"
-                        ? "bg-amber-100 text-amber-700 border border-amber-200"
-                        : "bg-blue-100 text-blue-700 border border-blue-200"
-                    }`}
+                    className={`px-3 py-1 text-xs font-medium rounded-full ${item.tipo === "Asignado"
+                      ? "bg-cip-gold/10 text-cip-gold-dark border border-cip-gold/20"
+                      : "bg-slate-100 text-slate-700 border border-slate-200"
+                      }`}
                   >
                     {item.tipo}
                   </span>

@@ -2,11 +2,11 @@
 
 import {
   differenceInDays,
-  format,
   formatDistanceToNow,
   parseISO,
 } from "date-fns";
 import { es } from "date-fns/locale";
+import { formatDateTime } from "@/lib/utils";
 import {
   AlertCircle,
   Calendar,
@@ -69,28 +69,28 @@ const estadoConfig: Record<
   EN_GESTION_MP: {
     label: "En Gestión MP",
     className:
-      "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100",
+      "bg-cip-red/10 text-cip-red border-cip-red/20 hover:bg-cip-red/20",
     icon: <FileText className="h-3 w-3" />,
   },
   REENVIO_MP: {
     label: "Reenvío a MP",
-    className: "bg-red-50 text-red-700 border-red-200 hover:bg-red-100",
+    className: "bg-cip-red/20 text-cip-red-dark border-cip-red/30 hover:bg-cip-red/30",
     icon: <Repeat2 className="h-3 w-3" />,
   },
   ENVIADO_A_AREA: {
     label: "Enviado a Área",
-    className: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100",
+    className: "bg-cip-gold/10 text-cip-gold-dark border-cip-gold/20 hover:bg-cip-gold/20",
     icon: <Send className="h-3 w-3" />,
   },
   EN_TRAMITE_AREA: {
     label: "En Trámite",
     className:
-      "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100",
+      "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200",
     icon: <Clock className="h-3 w-3" />,
   },
   CERRADO: {
     label: "Cerrado",
-    className: "bg-slate-100 text-slate-600 border-slate-200",
+    className: "bg-slate-200 text-slate-600 border-slate-300",
     icon: <Lock className="h-3 w-3" />,
   },
   COMPLETADA: {
@@ -158,10 +158,10 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
 
   // Estilo de Borde Lateral (Indicador de Estado Crítico)
   const borderClass = isOverdue
-    ? "border-l-4 border-l-red-500"
+    ? "border-l-4 border-l-cip-red"
     : solicitud.finalizado
       ? "border-l-4 border-l-emerald-500"
-      : "border-l-4 border-l-primary";
+      : "border-l-4 border-l-cip-gold";
 
   return (
     <Card
@@ -243,7 +243,7 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
                 <p
                   className={`text-sm font-bold ${isOverdue ? "text-red-700" : "text-foreground"}`}
                 >
-                  {format(fechaLimite, "dd MMM yyyy", { locale: es })}
+                  {formatDateTime(solicitud.fecha_limite)}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
                   {isOverdue
@@ -351,7 +351,7 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
       </CardContent>
 
       {/* 3. FOOTER: Acciones */}
-      <CardFooter className="p-4 pt-0 gap-2 mt-auto">
+      <CardFooter className="p-4 pt-0 flex flex-wrap gap-2 mt-auto">
         <Link
           href={`/dashboard/expedientes/${solicitud.expediente!.id}`}
           className="flex-1"
@@ -359,7 +359,7 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
           <Button
             variant="outline"
             size="sm"
-            className="w-full text-xs font-semibold h-8"
+            className="w-full sm:w-auto flex-1 text-xs font-semibold h-8"
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
             Ver Detalles
@@ -372,7 +372,7 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
             <Button
               variant="secondary"
               size="sm"
-              className="flex-1 text-xs font-semibold h-8 bg-muted hover:bg-muted/80"
+              className="w-full sm:w-auto flex-1 text-xs font-semibold h-8 bg-muted hover:bg-muted/80"
             >
               <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
               Comentarios ({solicitud.comentarios.length})
@@ -384,7 +384,7 @@ export function SolicitudCard({ solicitud, user }: SolicitudCardProps) {
         <Button
           onClick={() => setIsModalSolicitudOpen(true)}
           size="sm"
-          className="flex-1 text-xs font-semibold h-8 bg-primary hover:bg-primary/90"
+          className="w-full sm:w-auto flex-1 text-xs font-semibold h-8 bg-primary hover:bg-primary/90"
         >
           <FileText className="w-3.5 h-3.5 mr-1.5" />
           Gestionar Solicitud

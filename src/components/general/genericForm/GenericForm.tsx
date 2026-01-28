@@ -175,7 +175,7 @@ export const GenericForm = <T extends FieldValues>({
       !(field.name in defaultValues) &&
       field.defaultValue !== undefined
     ) {
-  
+
       defaultValues[field.name] =
         field.type === "radio" || field.type === "select"
           ? String(field.defaultValue)
@@ -261,7 +261,7 @@ export const GenericForm = <T extends FieldValues>({
   };
 
   const isLocked = isSubmitting || isLoading;
-  const onSubmitFn = handleSubmit(handleFormSubmit,(errors) => console.error("🔥 Error de validación Zod:", errors)
+  const onSubmitFn = handleSubmit(handleFormSubmit, (errors) => console.error("🔥 Error de validación Zod:", errors)
   );
 
   // -------------------------------------------------------------------
@@ -344,6 +344,10 @@ export const GenericForm = <T extends FieldValues>({
                   section.wrapper ||
                   (formSections ? CardWrapper : GhostWrapper);
 
+                // Verificar si todos los campos de la sección están ocultos
+                const areAllFieldsHidden = section.fields.every((f) => f.hidden);
+                if (areAllFieldsHidden) return null;
+
                 return (
                   <Container
                     key={`section-${idx}`}
@@ -356,6 +360,7 @@ export const GenericForm = <T extends FieldValues>({
                       {section.fields.map((field) => {
                         // Custom Fields
                         if (customFields[field.name]) {
+                          if (field.hidden) return null; // Respetar propiedad hidden
                           return (
                             <div
                               key={field.name}
@@ -386,11 +391,11 @@ export const GenericForm = <T extends FieldValues>({
             {/* Footer Dinámico: O custom, o default */}
             {renderFooter
               ? renderFooter({
-                  isSubmitting: isLocked,
-                  onCancel,
-                  onSubmit: onSubmitFn,
-                  methods,
-                })
+                isSubmitting: isLocked,
+                onCancel,
+                onSubmit: onSubmitFn,
+                methods,
+              })
               : DefaultFooter}
           </form>
         </Form>

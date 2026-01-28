@@ -20,7 +20,7 @@ export const useSolicitudUI = (
 ): FormSection[] => {
   return useMemo(
     () => [
-      
+
       {
         title: "Derivación de Documento",
         icon: User,
@@ -29,14 +29,14 @@ export const useSolicitudUI = (
             name: "usuario_asignado",
             label: "Usuario Responsable",
             type: "custom",
-            disabled: !permissions.canEditUsuarioAsignado, // <--- Bloqueo Dinámico
+            hidden: !permissions.canEditUsuarioAsignado, // <--- Ocultar si no hay permiso
             containerClassName: "col-span-12 md:col-span-6",
           },
           {
             name: "usuarios_adjuntados",
             label: "Usuarios Adjuntados",
             type: "custom",
-            disabled: !permissions.canEditUsuariosAdjuntados, // <--- Bloqueo Dinámico
+            hidden: !permissions.canEditUsuariosAdjuntados, // <--- Ocultar si no hay permiso
             containerClassName: "col-span-12 md:col-span-6",
           },
         ],
@@ -50,7 +50,7 @@ export const useSolicitudUI = (
             name: "anexos",
             label: "Documentos Adjuntos",
             type: "custom",
-            disabled: !permissions.canEditEvidencia, // <--- Bloqueo Dinámico
+            hidden: !permissions.canEditEvidencia, // <--- Ocultar si no hay permiso
             containerClassName: "col-span-12",
           },
         ],
@@ -70,7 +70,7 @@ export const useSolicitudUI = (
             name: "estado",
             label: "Estado Actual",
             type: "custom",
-            disabled: !permissions.canEditEstado, // <--- Bloqueo Dinámico
+            hidden: !permissions.canEditEstado, // <--- Ocultar si no hay permiso
             containerClassName: "col-span-12 md:col-span-6",
           },
           {
@@ -78,7 +78,7 @@ export const useSolicitudUI = (
             label: "Finalizar Solicitud",
             type: "checkbox",
             description: "Marcar para cerrar el flujo de atención.",
-            disabled: !permissions.canEditFinalizado, // <--- Bloqueo Dinámico
+            hidden: !permissions.canEditFinalizado, // <--- Ocultar si no hay permiso
             containerClassName: "col-span-12 md:col-span-6 flex items-end pb-2",
           },
         ],

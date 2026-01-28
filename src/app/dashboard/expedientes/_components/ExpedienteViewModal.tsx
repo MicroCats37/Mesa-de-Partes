@@ -1,7 +1,8 @@
 "use client";
 
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { formatDateTime } from "@/lib/utils";
 import {
   AlertCircle,
   Briefcase,
@@ -18,6 +19,7 @@ import {
   Phone,
   Timer,
   User,
+  MessageSquare
 } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -115,16 +117,8 @@ export default function ExpedienteViewModal({
   const hasSolicitud = !!solicitud;
 
   // Formatos de fecha
-  const fechaCreacion = format(
-    new Date(expediente.fecha_creacion),
-    "dd MMM yyyy, HH:mm",
-    { locale: es },
-  );
-  const fechaActualizacion = format(
-    new Date(expediente.fecha_actualizacion),
-    "dd MMM yyyy, HH:mm",
-    { locale: es },
-  );
+  const fechaCreacion = formatDateTime(expediente.fecha_creacion);
+  const fechaActualizacion = formatDateTime(expediente.fecha_actualizacion);
   const tiempoTranscurrido = formatDistanceToNow(
     new Date(expediente.fecha_creacion),
     { addSuffix: true, locale: es },
@@ -169,7 +163,7 @@ export default function ExpedienteViewModal({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="w-full sm:max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90vh] p-0 gap-0 overflow-hidden bg-background flex flex-col">
-        
+
         {/* ================= HEADER ================= */}
         <div className="px-4 py-4 sm:px-6 sm:py-5 bg-primary/5 border-b border-primary/10 flex flex-col sm:flex-row justify-between gap-4 shrink-0">
           <div className="flex items-start gap-3 sm:gap-4">
@@ -218,308 +212,240 @@ export default function ExpedienteViewModal({
           </div>
         </div>
 
-        {/* ================= BODY (SCROLL NATIVO) ================= */}
-        {/* Cambiado ScrollArea por un div nativo con overflow-y-auto */}
-        <div className="flex-1 overflow-y-auto min-h-0 w-full p-4 sm:p-6 space-y-6 sm:space-y-8">
-            
-            {/* 1. INFORMACIÓN DEL SOLICITANTE */}
-            <section>
-              <SectionTitle title="Datos del Solicitante" icon={User} />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                
-                {/* Tarjeta Principal */}
-                <div className="p-4 sm:p-5 bg-card rounded-xl border border-border shadow-sm flex flex-col gap-4">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                      Nombre / Razón Social
-                    </span>
-                    <p className="text-base sm:text-lg font-bold text-foreground mt-1 leading-tight wrap-break-words">
-                      {isJuridica
-                        ? expediente.razon_social
-                        : `${expediente.nombres} ${expediente.apellidos}`}
-                    </p>
+        {/* ================= BODY (NUEVO LAYOUT COMPACTO) ================= */}
+        <div className="flex-1 overflow-y-auto min-h-0 w-full bg-slate-50/30">
+          <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
+
+            {/* GRID PRINCIPAL: 2 COLUMNAS BALANCEADAS */}
+            <div className={`grid grid-cols-1 gap-6 ${hasSolicitud ? 'lg:grid-cols-2' : ''}`}>
+
+              {/* === COLUMNA 1: BASE DOCUMENTARIA === */}
+              <div className="flex flex-col gap-4">
+
+                {/* 1. INFORMACIÓN DEL SOLICITANTE */}
+                <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center gap-2">
+                    <User className="w-4 h-4 text-slate-500" />
+                    <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wide">Solicitante</h4>
                   </div>
-
-                  <div className="flex flex-wrap gap-2 sm:gap-3">
-                    {expediente.ruc && (
-                      <div className="bg-muted/50 px-2.5 py-1.5 rounded-md border border-border flex items-center max-w-full">
-                        <span className="text-[10px] font-bold text-muted-foreground mr-2 shrink-0">
-                          RUC:
-                        </span>
-                        <span className="font-mono text-xs sm:text-sm font-medium truncate">
-                          {expediente.ruc}
-                        </span>
+                  <div className="p-4 space-y-4">
+                    {/* Nombre Principal */}
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 bg-indigo-50 text-indigo-600 rounded-full shrink-0">
+                        {isJuridica ? <Building2 className="w-5 h-5" /> : <User className="w-5 h-5" />}
                       </div>
-                    )}
-                    {expediente.dni && (
-                      <div className="bg-muted/50 px-2.5 py-1.5 rounded-md border border-border flex items-center max-w-full">
-                        <span className="text-[10px] font-bold text-muted-foreground mr-2 shrink-0">
-                          DNI:
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
+                          {isJuridica ? "Razón Social" : "Apellidos y Nombres"}
                         </span>
-                        <span className="font-mono text-xs sm:text-sm font-medium truncate">
-                          {expediente.dni}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {isJuridica &&
-                    (expediente.nombres || expediente.apellidos) && (
-                      <div className="mt-1 pt-3 border-t border-border">
-                        <DetailRow
-                          label="Representante"
-                          value={`${expediente.nombres} ${expediente.apellidos}`}
-                        />
-                      </div>
-                    )}
-                </div>
-
-                {/* Datos de Contacto */}
-                <div className="flex flex-col gap-3 sm:gap-4 justify-center">
-                  <div className="flex items-center gap-3 sm:gap-4 p-3 rounded-lg border border-dashed border-border">
-                    <div className="p-2 bg-muted rounded-full text-muted-foreground shrink-0">
-                      <Phone className="w-4 h-4" />
-                    </div>
-                    <DetailRow label="Teléfono" value={expediente.telefono} />
-                  </div>
-                  <div className="flex items-center gap-3 sm:gap-4 p-3 rounded-lg border border-dashed border-border overflow-hidden">
-                    <div className="p-2 bg-muted rounded-full text-muted-foreground shrink-0">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <DetailRow
-                      label="Correo Electrónico"
-                      value={expediente.correo}
-                      className="break-all"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 2. DETALLES DEL EXPEDIENTE */}
-            <section>
-              <SectionTitle title="Detalles del Documento" icon={FileBox} />
-              <div className="bg-muted/30 rounded-xl p-4 sm:p-5 border border-border/60">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-y-4 sm:gap-y-6 gap-x-4 mb-4 sm:mb-6">
-                  <DetailRow
-                    label="N° Documento"
-                    value={expediente.numero_documento}
-                  />
-                  <DetailRow
-                    label="N° Folios"
-                    value={expediente.numero_folios}
-                  />
-                  <DetailRow label="Fecha Creación" value={fechaCreacion} />
-                  <DetailRow
-                    label="Última Actualización"
-                    value={fechaActualizacion}
-                  />
-                </div>
-
-                <div className="bg-background p-3 sm:p-4 rounded-lg border border-border">
-                  <span className="text-[10px] uppercase font-bold text-primary/70  mb-1.5 flex items-center gap-1.5">
-                    <Hash className="w-3 h-3" /> Asunto del Expediente
-                  </span>
-                  <p className="text-sm text-foreground leading-relaxed font-medium -wrap-break-words">
-                    {expediente.asunto}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-border/60">
-                  <UserInfo
-                    user={expediente.creado_por}
-                    label="Registrado Por"
-                  />
-                  {expediente.modificado_por && (
-                    <UserInfo
-                      user={expediente.modificado_por}
-                      label="Modificado Por"
-                    />
-                  )}
-                </div>
-              </div>
-            </section>
-             {/* 4. ARCHIVOS ADJUNTOS */}
-            <section>
-              <SectionTitle title="Archivos Adjuntos de Expediente" icon={Paperclip} />
-
-              <div className="space-y-3">
-                {/* Archivo Principal */}
-                {expediente.archivo_principal ? (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors group cursor-default gap-3">
-                    <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-                      <div className="p-2 sm:p-2.5 bg-background rounded-lg text-primary shadow-sm border border-primary/10 shrink-0">
-                        <FileText className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-foreground truncate">
-                          Archivo Principal
+                        <p className="text-base font-bold text-slate-900 leading-tight">
+                          {isJuridica
+                            ? expediente.razon_social
+                            : `${expediente.apellidos}, ${expediente.nombres}`}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                          Documento original del expediente
-                        </p>
+                        {(expediente.ruc || expediente.dni) && (
+                          <Badge variant="secondary" className="mt-1.5 text-[10px] h-5 font-mono bg-slate-100 text-slate-600">
+                            {expediente.ruc ? `RUC: ${expediente.ruc}` : `DNI: ${expediente.dni}`}
+                          </Badge>
+                        )}
                       </div>
                     </div>
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="w-full sm:w-auto h-9 px-4 gap-2 shadow-sm"
-                      asChild
-                    >
-                      <a
-                        href={expediente.archivo_principal}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" /> Abrir
-                      </a>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="p-4 sm:p-6 rounded-xl border border-dashed border-border bg-muted/20 text-center">
-                    <span className="text-xs text-muted-foreground italic">
-                      Sin archivo principal
-                    </span>
-                  </div>
-                )}
 
-                {/* Anexos */}
-                {expediente.anexos && expediente.anexos.length > 0 && (
-                  <div className="mt-4">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-3 pl-1">
-                      Anexos Adicionales ({expediente.anexos.length})
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {expediente.anexos.map((anexo) => (
-                        <div
-                          key={anexo.id}
-                          className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:border-primary/40 hover:shadow-sm transition-all group gap-2"
-                        >
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div className="p-1.5 bg-muted rounded text-muted-foreground group-hover:text-primary transition-colors shrink-0">
-                              <Paperclip className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p
-                                className="text-xs font-semibold text-foreground truncate"
-                                title={anexo.descripcion}
-                              >
-                                {anexo.descripcion}
-                              </p>
-                              <p className="text-[10px] text-muted-foreground truncate">
-                                Documento Anexo
-                              </p>
-                            </div>
+                    {/* Datos de Contacto Compactos */}
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                          <Phone className="w-3 h-3" /> Teléfono
+                        </span>
+                        <p className="text-xs font-medium text-slate-700">{expediente.telefono}</p>
+                      </div>
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                          <Mail className="w-3 h-3" /> E-mail
+                        </span>
+                        <p className="text-xs font-medium text-slate-700 truncate" title={expediente.correo || undefined}>{expediente.correo}</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 2. DETALLE DOCUMENTARIO (Expediente) */}
+                <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center gap-2">
+                    <FileBox className="w-4 h-4 text-slate-500" />
+                    <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wide">Expediente</h4>
+                  </div>
+
+                  <div className="p-4 space-y-4">
+                    {/* Asunto */}
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">Asunto</span>
+                      <p className="text-sm text-slate-800 leading-relaxed font-medium">
+                        {expediente.asunto}
+                      </p>
+                    </div>
+
+                    {/* Grid de Metadatos */}
+                    <div className="grid grid-cols-2 gap-y-4 gap-x-2 bg-slate-50 p-3 rounded-md border border-slate-100">
+                      <DetailRow label="N° Documento" value={expediente.numero_documento} className="text-xs" />
+                      <DetailRow label="Folios" value={expediente.numero_folios} className="text-xs" />
+                      <DetailRow label="Fecha Registro" value={fechaCreacion} className="text-xs" />
+                      <DetailRow label="Expediente CIP" value={expediente.cip} className="text-xs" />
+                    </div>
+
+                    {/* Archivos */}
+                    <div className="space-y-2 pt-2">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">Adjuntos</span>
+                      {expediente.archivo_principal ? (
+                        <div className="flex items-center justify-between p-2 rounded-md border border-blue-100 bg-blue-50/30">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-blue-600" />
+                            <span className="text-xs font-medium text-blue-900 truncate">Archivo Principal</span>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0"
-                            asChild
-                          >
-                            <a
-                              href={anexo.archivo_anexo}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <Download className="w-4 h-4" />
+                          <Button size="icon" variant="ghost" className="h-6 w-6" asChild>
+                            <a href={expediente.archivo_principal} target="_blank">
+                              <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
                             </a>
                           </Button>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>       
-            {/* 3. SOLICITUD / FLUJO */}
-            {hasSolicitud && solicitud && (
-              <section>
-                <SectionTitle title="Estado del Flujo" icon={Briefcase} />
-                <div className="border border-primary/20 bg-primary/5 rounded-xl overflow-hidden">
-                  
-                  {/* Cabecera Solicitud */}
-                  <div className="px-4 py-3 sm:px-5 bg-primary/10 border-b border-primary/20 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-primary uppercase flex items-center gap-1.5 shrink-0">
-                        <Timer className="w-3.5 h-3.5" /> Solicitud Activa
-                      </span>
-                      <Badge
-                        variant="outline"
-                        className="bg-background border-primary/30 text-primary text-[10px] shadow-sm"
-                      >
-                        {solicitud.id_publico}
-                      </Badge>
-                    </div>
-                    {solicitud.fecha_limite && (
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground/70">
-                        <Clock className="w-3.5 h-3.5 shrink-0" />
-                        Límite:{" "}
-                        <span className="text-foreground whitespace-nowrap">
-                          {format(
-                            new Date(solicitud.fecha_limite),
-                            "dd/MM/yyyy",
-                            { locale: es },
-                          )}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  
-
-                  {/* Cuerpo Solicitud */}
-                  <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-                    <UserInfo
-                      user={solicitud.usuario_asignado}
-                      label="Responsable Actual"
-                    />
-
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-3 pl-1">
-                        Usuarios Adjuntados ({solicitud.usuarios_adjuntados.length})
-                      </span>
-                      {solicitud.usuarios_adjuntados.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {solicitud.usuarios_adjuntados.map((ua: any) => (
-                            <TooltipProvider key={ua.id}>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Avatar className="h-9 w-9 border-2 border-background shadow-sm cursor-help hover:scale-105 transition-transform">
-                                    <AvatarFallback className="bg-muted text-muted-foreground text-xs font-bold">
-                                      {ua.usuario.first_name?.[0]}
-                                      {ua.usuario.last_name?.[0]}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p className="text-xs font-bold">
-                                    {ua.usuario.first_name}{" "}
-                                    {ua.usuario.last_name}
-                                  </p>
-                                  <p className="text-[10px] opacity-80">
-                                    {ua.usuario.area?.nombre}
-                                  </p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          ))}
-                        </div>
                       ) : (
-                        <div className="p-3 border border-dashed border-border rounded-lg bg-background/50 text-center">
-                          <span className="text-xs text-muted-foreground italic">
-                            Sin Colaboradores
-                          </span>
+                        <p className="text-xs text-slate-400 italic">No hay archivo principal.</p>
+                      )}
+
+                      {expediente.anexos?.length > 0 && (
+                        <div className="pl-2 border-l-2 border-slate-100 space-y-1">
+                          {expediente.anexos.map(anexo => (
+                            <a key={anexo.id} href={anexo.archivo_anexo} target="_blank" className="flex items-center gap-2 text-xs text-slate-600 hover:text-primary hover:underline">
+                              <Paperclip className="w-3 h-3" /> {anexo.descripcion}
+                            </a>
+                          ))}
                         </div>
                       )}
                     </div>
                   </div>
+                </section>
+
+              </div>
+
+              {/* === COLUMNA 2: FLUJO DE GESTIÓN (SOLICITUD) === */}
+              {hasSolicitud && solicitud && (
+                <div className="flex flex-col h-full gap-4">
+
+                  {/* Card Principal de Estado */}
+                  <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full">
+                    <div className="px-4 py-3 bg-amber-50/50 border-b border-amber-100/50 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="w-4 h-4 text-amber-600" />
+                        <h4 className="text-xs font-bold text-amber-800 uppercase tracking-wide">Gestión del Trámite</h4>
+                      </div>
+                      <Badge variant="outline" className="text-[10px] font-mono bg-white border-amber-200 text-amber-700">
+                        {solicitud.id_publico}
+                      </Badge>
+                    </div>
+
+                    <div className="p-4 space-y-6 flex-1">
+
+                      {/* Estado Actual Grande */}
+                      <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-lg border border-slate-100 text-center space-y-2">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Estado Actual</span>
+                        {statusConfig && (
+                          <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full border ${statusConfig.color} bg-white`}>
+                            <statusConfig.icon className="w-4 h-4" />
+                            <span className="text-sm font-bold">{solicitud.estado.replace(/_/g, " ")}</span>
+                          </div>
+                        )}
+                        <p className="text-[10px] text-slate-400">
+                          Actualizado {fechaActualizacion}
+                        </p>
+                      </div>
+
+                      {/* Línea de Tiempos Vertical */}
+                      <div className="space-y-4 px-2">
+                        <div className="flex gap-3">
+                          <div className="flex flex-col items-center">
+                            <div className="w-2 h-2 rounded-full bg-slate-300"></div>
+                            <div className="w-0.5 flex-1 bg-slate-200 my-1"></div>
+                          </div>
+                          <div className="pb-4">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase block">Inicio del Trámite</span>
+                            <span className="text-xs font-medium text-slate-800">{fechaCreacion}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-3">
+                          <div className="flex flex-col items-center">
+                            <div className={`w-2 h-2 rounded-full ${solicitud.fecha_limite ? 'bg-amber-400' : 'bg-slate-300'}`}></div>
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase block">Fecha Límite</span>
+                            {solicitud.fecha_limite ? (
+                              <span className="text-xs font-bold text-amber-700">{formatDateTime(solicitud.fecha_limite)}</span>
+                            ) : (
+                              <span className="text-xs italic text-slate-400">Sin límite definido</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Equipo Asignado */}
+                      <div className="pt-4 border-t border-slate-100">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase mb-3 block">Equipo Responsable</span>
+                        <div className="space-y-3">
+                          {/* Responsable */}
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-8 h-8 border border-white shadow-sm">
+                              <AvatarFallback className="bg-slate-800 text-white text-[10px]">
+                                {solicitud.usuario_asignado?.first_name?.[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-700">
+                                {solicitud.usuario_asignado?.first_name} {solicitud.usuario_asignado?.last_name}
+                              </p>
+                              <p className="text-[10px] text-slate-500">Asignado Principal</p>
+                            </div>
+                          </div>
+
+                          {/* Colaboradores */}
+                          {solicitud.usuarios_adjuntados.length > 0 && (
+                            <div className="flex items-center gap-2 pl-2 border-l-2 border-slate-100">
+                              {solicitud.usuarios_adjuntados.map((ua, i) => (
+                                <TooltipProvider key={i}>
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <Avatar className="w-6 h-6 border bg-white">
+                                        <AvatarFallback className="text-[9px] text-slate-500">
+                                          {ua.usuario.first_name?.[0]}
+                                        </AvatarFallback>
+                                      </Avatar>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom">
+                                      <p className="text-xs">{ua.usuario.first_name} {ua.usuario.last_name}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              ))}
+                              <span className="text-[10px] text-slate-400 ml-1">Colaboradores</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                    </div>
+
+                    {/* Footer de Card: Link rápido */}
+                    <div className="bg-slate-50 px-4 py-3 border-t border-slate-100 text-center">
+                      <Link href={`/dashboard/expedientes/${expediente.id}`} className="text-xs font-medium text-primary hover:underline flex items-center justify-center gap-1">
+                        Ver bitácora completa <ExternalLink className="w-3 h-3" />
+                      </Link>
+                    </div>
+                  </section>
                 </div>
-              </section>
-            )}
-        
-            
+              )}
+            </div>
+          </div>
         </div>
-        
+
 
         {/* ================= FOOTER ================= */}
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 px-4 py-3 sm:px-6 sm:py-4 border-t border-border bg-muted/20 shrink-0">

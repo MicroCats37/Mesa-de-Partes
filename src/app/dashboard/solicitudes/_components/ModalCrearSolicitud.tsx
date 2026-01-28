@@ -8,7 +8,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { LoginUserData } from "@/schemas/auth";
-import { formDataToObject } from "../../expedientes/_components/ShellExpedientes";
 import SolicitudForm from "./forms/SolicitudForm";
 import { SolicitudCreateFormData, SolicitudUpdateFormData } from "@/validations/solicitudes";
 import { Solicitud } from "@/validations/expedientes";

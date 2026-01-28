@@ -2,8 +2,12 @@
 
 import React from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { MaterialFieldWrapper } from "@/components/general/genericForm/ui/MaterialFieldWrapper";
-import type { ExpedienteFormData } from "@/validations/expedientes";
+import { CardFieldWrapper } from "@/components/general/genericForm/ui/CardFieldWrapper";
+import { Input } from "@/components/ui/input";
+import type { ExpedienteCreateFormData, ExpedienteUpdateFormData } from "@/validations/expedientes";
+
+// Unión de tipos para soportar Create y Update
+type ExpedienteFormData = ExpedienteCreateFormData | ExpedienteUpdateFormData;
 
 interface Props {
   form: UseFormReturn<ExpedienteFormData>;
@@ -37,10 +41,10 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
   return (
     // 1. CORRECCIÓN PRINCIPAL: 'grid-cols-12' para que los col-span funcionen
     // Quitamos 'items-center justify-center' para permitir que se estire al 100%
-    <div className="w-full grid grid-cols-12">
+    <div className="w-full grid grid-cols-12 gap-x-4 gap-y-4">
       {/* --- SELECTOR DE TIPO DE PERSONA --- */}
-      <div className="col-span-12 mb-2">
-        <label className="text-xs font-bold uppercase tracking-wider block mb-3 text-muted-foreground">
+      <div className="col-span-12">
+        <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 block mb-3">
           Tipo de Solicitante
         </label>
         <div className="flex gap-6">
@@ -56,11 +60,10 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
                 className="accent-primary w-4 h-4 cursor-pointer"
               />
               <span
-                className={`text-sm font-medium transition-colors ${
-                  tipoPersona === tipo
-                    ? "text-primary font-bold"
-                    : "text-muted-foreground"
-                }`}
+                className={`text-sm font-medium transition-colors ${tipoPersona === tipo
+                  ? "text-primary font-bold"
+                  : "text-muted-foreground"
+                  }`}
               >
                 {tipo === "JURIDICA"
                   ? "Jurídica"
@@ -78,7 +81,7 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
       {/* ========================================================= */}
       {tipoPersona === "NATURAL" && (
         <>
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="dni"
             field={getFieldInfo(
               "dni",
@@ -88,15 +91,14 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.dni}
           >
-            <input
+            <Input
               {...register("dni")}
               maxLength={8}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese DNI"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
 
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="nombres"
             field={getFieldInfo(
               "nombres",
@@ -106,14 +108,13 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.nombres}
           >
-            <input
+            <Input
               {...register("nombres")}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese Nombres"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
 
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="apellidos"
             field={getFieldInfo(
               "apellidos",
@@ -123,12 +124,11 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.apellidos}
           >
-            <input
+            <Input
               {...register("apellidos")}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese Apellidos"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
         </>
       )}
 
@@ -137,7 +137,7 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
       {/* ========================================================= */}
       {tipoPersona === "JURIDICA" && (
         <>
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="ruc"
             field={getFieldInfo(
               "ruc",
@@ -147,15 +147,14 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.ruc}
           >
-            <input
+            <Input
               {...register("ruc")}
               maxLength={11}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese RUC"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
 
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="razon_social"
             field={getFieldInfo(
               "razon_social",
@@ -165,23 +164,21 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.razon_social}
           >
-            <input
+            <Input
               {...register("razon_social")}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese Razón Social"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
 
           {/* Mini Sección Contacto (Anidada) */}
-          {/* IMPORTANTE: Esta sección interna también debe ser grid-cols-12 para alinear sus hijos */}
-          <div className="col-span-12 mt-2 pt-4 border-t border-border grid grid-cols-12 gap-6">
+          <div className="col-span-12 mt-2 pt-4 border-t border-border grid grid-cols-12 gap-4">
             <div className="col-span-12">
-              <p className="text-[10px] font-bold text-primary uppercase tracking-wider">
+              <p className="text-xs font-bold text-primary uppercase tracking-wider">
                 Datos del Representante / Contacto
               </p>
             </div>
 
-            <MaterialFieldWrapper
+            <CardFieldWrapper
               labelId="dni"
               field={getFieldInfo(
                 "dni",
@@ -191,15 +188,14 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
               )}
               error={errors.dni}
             >
-              <input
+              <Input
                 {...register("dni")}
                 maxLength={8}
-                placeholder=" "
-                className={inputClasses}
+                placeholder="DNI Representante"
               />
-            </MaterialFieldWrapper>
+            </CardFieldWrapper>
 
-            <MaterialFieldWrapper
+            <CardFieldWrapper
               labelId="nombres"
               field={getFieldInfo(
                 "nombres",
@@ -209,12 +205,11 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
               )}
               error={errors.nombres}
             >
-              <input
+              <Input
                 {...register("nombres")}
-                placeholder=" "
-                className={inputClasses}
+                placeholder="Nombre del Representante"
               />
-            </MaterialFieldWrapper>
+            </CardFieldWrapper>
           </div>
         </>
       )}
@@ -224,7 +219,7 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
       {/* ========================================================= */}
       {tipoPersona === "COLEGIADO" && (
         <>
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="cip"
             field={getFieldInfo(
               "cip",
@@ -234,15 +229,14 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.cip}
           >
-            <input
+            <Input
               {...register("cip")}
               maxLength={6}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="N° CIP"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
 
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="nombres"
             field={getFieldInfo(
               "nombres",
@@ -252,14 +246,13 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.nombres}
           >
-            <input
+            <Input
               {...register("nombres")}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese Nombres"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
 
-          <MaterialFieldWrapper
+          <CardFieldWrapper
             labelId="apellidos"
             field={getFieldInfo(
               "apellidos",
@@ -269,12 +262,11 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
             )}
             error={errors.apellidos}
           >
-            <input
+            <Input
               {...register("apellidos")}
-              placeholder=" "
-              className={inputClasses}
+              placeholder="Ingrese Apellidos"
             />
-          </MaterialFieldWrapper>
+          </CardFieldWrapper>
         </>
       )}
 
@@ -282,8 +274,7 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
       {/* CAMPOS COMUNES (AL FINAL) */}
       {/* ========================================================= */}
 
-      {/* Usamos Fragment o simplemente los ponemos directos en el grid principal */}
-      <MaterialFieldWrapper
+      <CardFieldWrapper
         labelId="telefono"
         field={getFieldInfo(
           "telefono",
@@ -293,14 +284,13 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
         )}
         error={errors.telefono}
       >
-        <input
+        <Input
           {...register("telefono")}
-          placeholder=" "
-          className={inputClasses}
+          placeholder="Ingrese Teléfono"
         />
-      </MaterialFieldWrapper>
+      </CardFieldWrapper>
 
-      <MaterialFieldWrapper
+      <CardFieldWrapper
         labelId="correo"
         field={getFieldInfo(
           "correo",
@@ -310,13 +300,12 @@ export const DatosSolicitanteSection = ({ form }: Props) => {
         )}
         error={errors.correo}
       >
-        <input
+        <Input
           {...register("correo")}
           type="email"
-          placeholder=" "
-          className={inputClasses}
+          placeholder="nombre@ejemplo.com"
         />
-      </MaterialFieldWrapper>
+      </CardFieldWrapper>
     </div>
   );
 };

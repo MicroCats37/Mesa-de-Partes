@@ -51,18 +51,12 @@ export const SmartFileField = <T extends FieldValues>({
       <div className="flex justify-between items-center">
         <Label className={error ? "text-destructive" : ""}>{label}</Label>
         {isExistingUrl && (
-          <Badge
-            variant="outline"
-            className="text-blue-600 bg-blue-50 border-blue-200"
-          >
+          <Badge variant="outline" className="bg-muted/50 text-muted-foreground">
             Registrado
           </Badge>
         )}
         {isNewFile && (
-          <Badge
-            variant="outline"
-            className="text-green-600 bg-green-50 border-green-200"
-          >
+          <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-200">
             Nuevo (Sin guardar)
           </Badge>
         )}
@@ -70,19 +64,17 @@ export const SmartFileField = <T extends FieldValues>({
 
       {/* CASO A: Archivo Existente (URL) */}
       {isExistingUrl && (
-        <div className="flex items-center gap-3 p-3 border rounded-md bg-muted/20">
-          <div className="p-2 bg-blue-100 rounded text-blue-600">
+        <div className="flex items-center gap-3 p-3 border rounded-md bg-muted/30">
+          <div className="p-2 bg-background border rounded text-primary">
             <FileText className="h-5 w-5" />
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className="text-sm font-medium truncate">
-              Archivo actual del sistema
-            </p>
+            <p className="text-sm font-medium truncate">Archivo actual del sistema</p>
             <a
               href={value}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-blue-500 hover:underline flex items-center gap-1"
+              className="text-xs text-muted-foreground hover:text-primary hover:underline flex items-center gap-1"
             >
               <Eye className="h-3 w-3" /> Ver documento
             </a>
@@ -91,8 +83,7 @@ export const SmartFileField = <T extends FieldValues>({
             type="button"
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            // Forzamos el tipo null porque RHF a veces espera el tipo exacto del schema
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             onClick={() => onChange(null as any)}
           >
             Cambiar

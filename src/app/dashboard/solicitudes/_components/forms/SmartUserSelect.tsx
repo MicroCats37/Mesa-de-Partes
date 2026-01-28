@@ -39,7 +39,7 @@ export function SmartUserSelect({
   const [selectedArea, setSelectedArea] = useState<string>("");
 
   const { data: allUsuarios } = useFetchAllUsuarios();
-  
+
   // Si hay área seleccionada, buscamos por área. Si es "", pasamos null.
   const { data: usuariosArea, isLoading: isLoadingArea } =
     useFetchUsuariosPorArea(selectedArea || null);
@@ -50,7 +50,7 @@ export function SmartUserSelect({
 
   const handleUserChange = (val: string, onChangeForm: (val: number) => void) => {
     const userId = Number(val);
-    
+
     // A. Actualizamos el form
     onChangeForm(userId);
 
@@ -60,15 +60,15 @@ export function SmartUserSelect({
         const idActual = u.user?.id || u.id;
         return String(idActual) === String(userId);
       });
-      
+
       if (itemEncontrado) {
         // Fusionamos datos de user y area para consistencia
         const userBase = itemEncontrado.user || itemEncontrado;
-        const areaInfo = itemEncontrado.area; 
+        const areaInfo = itemEncontrado.area;
 
         const userCompleto = {
-            ...userBase,
-            area: areaInfo 
+          ...userBase,
+          area: areaInfo
         };
 
         onUserSelect(userCompleto);
@@ -77,31 +77,32 @@ export function SmartUserSelect({
   };
 
   return (
-    <div className="space-y-3 p-4 border rounded-lg bg-slate-50/50 w-full max-w-full overflow-hidden">
-      <Label className="text-sm font-semibold flex items-center gap-2">
-        <UserCheck className="w-4 h-4 text-primary shrink-0" />
-        {label}
-      </Label>
+    <div className="space-y-4 w-full">
+      <div className="flex items-center gap-2">
+        <Label className="text-sm font-medium leading-none">
+          {label}
+        </Label>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-        
+
         {/* 👇 4. FILTRO DE ÁREA MODULARIZADO */}
         <div className="w-full min-w-0">
-            <AreaSelect
-                value={selectedArea}
-                onValueChange={setSelectedArea}
-                disabled={disabled}
-                label="Filtrar Área"
-                placeholder="Todas las áreas"
-            />
+          <AreaSelect
+            value={selectedArea}
+            onValueChange={setSelectedArea}
+            disabled={disabled}
+            label="Filtrar Área"
+            placeholder="Todas las áreas"
+          />
         </div>
 
         {/* SELECTOR DE USUARIO */}
         <div className="space-y-1.5 w-full min-w-0">
-          <label className="text-xs font-medium text-muted-foreground">
+          <Label className="text-xs font-medium text-muted-foreground">
             Seleccionar Responsable
-          </label>
-          
+          </Label>
+
           <Controller
             control={control}
             name={name}
@@ -116,26 +117,26 @@ export function SmartUserSelect({
                   <span className="truncate block text-left">
                     <SelectValue
                       placeholder={
-                        (!!selectedArea && isLoadingArea) 
-                            ? "Cargando..." 
-                            : "Seleccione usuario"
+                        (!!selectedArea && isLoadingArea)
+                          ? "Cargando..."
+                          : "Seleccione usuario"
                       }
                     />
                   </span>
                 </SelectTrigger>
                 <SelectContent>
                   {usuariosDisponibles.map((u: any) => {
-                     const userObj = u.user || u;
-                     const areaObj = u.area || userObj.area;
-                     
-                     return (
+                    const userObj = u.user || u;
+                    const areaObj = u.area || userObj.area;
+
+                    return (
                       <SelectItem key={userObj.id} value={String(userObj.id)}>
                         {userObj.first_name} {userObj.last_name} ({userObj.username})
                         {areaObj ? ` - ${areaObj.nombre}` : ""}
                       </SelectItem>
-                     );
+                    );
                   })}
-                  
+
                   {/* Feedback si no hay usuarios */}
                   {(!isLoadingArea || !selectedArea) && usuariosDisponibles.length === 0 && (
                     <div className="p-2 text-xs text-center text-muted-foreground">

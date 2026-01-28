@@ -87,11 +87,11 @@ export function Sidebar({
   const getRolColor = (rol: string) => {
     switch (rol.toLowerCase()) {
       case "admin":
-        return "bg-amber-500/20 text-amber-300 border-amber-500/30";
+        return "bg-cip-gold/20 text-cip-gold border-cip-gold/30";
       case "mesa de partes":
-        return "bg-red-100 text-blue-300 border-blue-500/30";
+        return "bg-cip-red/10 text-cip-red-light border-cip-red/20";
       case "revisor":
-        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/30";
+        return "bg-slate-500/20 text-slate-300 border-slate-500/30";
       default:
         return "bg-white/10 text-white/70 border-white/20";
     }

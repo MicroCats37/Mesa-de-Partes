@@ -126,27 +126,27 @@ export default function ExpedienteDetailPage() {
     <div className="min-h-screen bg-[#f8fafc] pb-20">
       {/* HEADER PRINCIPAL */}
       <div className="bg-white border-b sticky top-0 z-20 shadow-sm">
-        <div className="max-w-[1600px] mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button onClick={() => router.back()} variant="ghost" size="icon"><ArrowLeft /></Button>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-primary uppercase tracking-widest">Expediente Digital</span>
-                <Badge variant="outline" className="font-mono">{expediente.id_publico}</Badge>
+        <div className="max-w-[1600px] mx-auto px-4 md:px-6 py-3 md:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 md:gap-4 w-full md:w-auto">
+            <Button onClick={() => router.back()} variant="ghost" size="icon" className="-ml-2 md:ml-0"><ArrowLeft /></Button>
+            <div className="flex-1 md:flex-none min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] md:text-xs font-bold text-primary uppercase tracking-widest truncate">Expediente Digital</span>
+                <Badge variant="outline" className="font-mono text-[10px] md:text-xs">{expediente.id_publico}</Badge>
               </div>
-              <h1 className="text-xl font-bold text-slate-900 leading-tight">
+              <h1 className="text-lg md:text-xl font-bold text-slate-900 leading-tight truncate">
                 {isJuridica ? expediente.razon_social : `${expediente.nombres} ${expediente.apellidos}`}
               </h1>
             </div>
           </div>
-          <Button onClick={() => setIsModalSolicitudOpen(true)} className="gap-2 shadow-lg">
+          <Button onClick={() => setIsModalSolicitudOpen(true)} className="w-full md:w-auto gap-2 shadow-lg text-xs md:text-sm">
             {hasSolicitud ? <><Briefcase className="w-4 h-4" /> Gestionar Flujo</> : <><Send className="w-4 h-4" /> Iniciar Trámite</>}
           </Button>
         </div>
       </div>
 
-      <div className="max-w-[1600px] mx-auto px-6 py-8">
-        <div className="grid grid-cols-12 gap-8">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-6 py-6 md:py-8">
+        <div className="grid grid-cols-12 gap-6 md:gap-8">
 
           {/* ==========================================================
               SECCIÓN 1: DATOS DEL EXPEDIENTE (ESTÁTICO) 
@@ -197,8 +197,8 @@ export default function ExpedienteDetailPage() {
           {/* ==========================================================
               SECCIÓN 2: FLUJO DE LA SOLICITUD (DINÁMICO)
               ========================================================== */}
-          <div className="col-span-12 lg:col-span-8 space-y-6">
-            <div className="flex items-center justify-between mb-2">
+          <div className="col-span-12 lg:col-span-8 flex flex-col gap-6">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Activity className="w-5 h-5 text-primary" />
                 <h2 className="font-bold text-slate-700 uppercase text-xs tracking-wider">Seguimiento y Flujo de Trabajo</h2>
@@ -211,101 +211,123 @@ export default function ExpedienteDetailPage() {
             </div>
 
             {hasSolicitud ? (
-              <div className="grid grid-cols-12 gap-6">
-                {/* Columna Gestión */}
-                <div className="col-span-12 xl:col-span-5 space-y-6">
-                  <Card className="border-t-4 border-t-primary shadow-md">
-                    <CardContent className="p-6 space-y-6">
-                      <div className="flex justify-between items-start">
-                        <DetailRow label="Fecha de Inicio" value={format(new Date(solicitud.fecha_creacion), "PPP", { locale: es })} icon={Calendar} />
-                        <div className="text-right">
-                          <p className="text-[10px] font-bold text-red-500 uppercase">Vencimiento</p>
-                          <p className="text-sm font-bold text-slate-700">{solicitud.fecha_limite ? format(new Date(solicitud.fecha_limite), "dd/MM/yy") : "Sin límite"}</p>
-                        </div>
+              <div className="flex flex-col gap-6 h-full">
+
+                {/* 1. FICHA DE DATOS VITALES (Fechas, Responsables, Tiempos) */}
+                <Card className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-shadow">
+                  <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {/* A. Tiempos */}
+                    <div className="space-y-4">
+                      <DetailRow
+                        label="Fecha de Inicio"
+                        value={format(new Date(solicitud.fecha_creacion), "PPP", { locale: es })}
+                        icon={Calendar}
+                      />
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                          <Timer className="w-3 h-3 text-red-500" />
+                          Vencimiento
+                        </p>
+                        <p className={`text-sm font-bold ${solicitud.fecha_limite ? 'text-red-600' : 'text-slate-500'}`}>
+                          {solicitud.fecha_limite ? format(new Date(solicitud.fecha_limite), "dd/MM/yy") : "Sin límite"}
+                        </p>
                       </div>
+                    </div>
 
-                      <Separator />
+                    {/* B. Responsable */}
+                    <div className="space-y-3">
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                        <User className="w-3 h-3" /> Especialista Asignado
+                      </p>
+                      <UserBadge user={solicitud.usuario_asignado} role="Responsable" color="bg-primary/5 border-primary/10" />
+                    </div>
 
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase mb-3">Responsable del Trámite</p>
-                        <UserBadge user={solicitud.usuario_asignado} role="Especialista Asignado" color="bg-primary/5 border-primary/10" />
-                      </div>
-
-                      {solicitud.usuarios_adjuntados.length > 0 && (
-                        <div>
-                          <p className="text-[10px] font-bold text-slate-500 uppercase mb-3">Equipo de Apoyo</p>
-                          <div className="space-y-2">
-                            {solicitud.usuarios_adjuntados.map((ua: any) => (
-                              <UserBadge key={ua.id} user={ua.usuario} />
-                            ))}
-                          </div>
+                    {/* C. Equipo */}
+                    <div className="space-y-3">
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                        <Layers className="w-3 h-3" /> Equipo de Apoyo
+                      </p>
+                      {solicitud.usuarios_adjuntados.length > 0 ? (
+                        <div className="flex flex-col gap-2">
+                          {solicitud.usuarios_adjuntados.slice(0, 3).map((ua: any) => (
+                            <UserBadge key={ua.id} user={ua.usuario} />
+                          ))}
+                          {solicitud.usuarios_adjuntados.length > 3 && (
+                            <span className="text-xs text-muted-foreground italic pl-1">+{solicitud.usuarios_adjuntados.length - 3} más...</span>
+                          )}
                         </div>
+                      ) : (
+                        <span className="text-sm text-muted-foreground italic">Sin colaboradores</span>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </CardContent>
+                </Card>
 
-                  {/* Evidencias */}
-                  <Card className="shadow-sm">
-                    <CardHeader className="py-3 border-b bg-slate-50/30">
-                      <CardTitle className="text-xs font-bold uppercase text-slate-500 flex items-center gap-2">
-                        <Paperclip className="w-3.5 h-3.5" /> Evidencias de Gestión
+                {/* 2. EVIDENCIAS Y ADJUNTOS DE RESPUESTA */}
+                {solicitud.anexos.length > 0 && (
+                  <Card className="shadow-sm border-slate-200">
+                    <CardHeader className="py-3 px-4 bg-slate-50/50 border-b">
+                      <CardTitle className="text-xs font-bold flex items-center gap-2 uppercase text-slate-500">
+                        <Paperclip className="w-3.5 h-3.5" /> Evidencias de Gestión ({solicitud.anexos.length})
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
-                      <ScrollArea className="h-[200px]">
-                        {solicitud.anexos.length > 0 ? (
-                          <div className="divide-y divide-slate-100">
-                            {solicitud.anexos.map((anexo: any) => (
-                              <div key={anexo.id} className="p-3 flex items-center justify-between hover:bg-slate-50">
-                                <span className="text-xs font-medium text-slate-600 truncate max-w-[200px]">{anexo.descripcion}</span>
-                                <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
-                                  <a href={anexo.archivo_anexo} target="_blank"><Download className="w-3.5 h-3.5" /></a>
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="p-6 text-center text-xs text-slate-400 italic">No se han subido documentos de respuesta.</p>
-                        )}
+                      <ScrollArea className="max-h-[200px]">
+                        <div className="divide-y divide-slate-100">
+                          {solicitud.anexos.map((anexo: any) => (
+                            <div key={anexo.id} className="p-3 flex items-center justify-between hover:bg-slate-50 px-4">
+                              <span className="text-xs font-medium text-slate-600 truncate flex-1 mr-4">{anexo.descripcion}</span>
+                              <Button variant="ghost" size="sm" className="h-7 gap-2 text-xs" asChild>
+                                <a href={anexo.archivo_anexo} target="_blank"><Download className="w-3 h-3" /> Descargar</a>
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
                       </ScrollArea>
                     </CardContent>
                   </Card>
-                </div>
+                )}
 
-                {/* Columna Historial/Comentarios */}
-                <div className="col-span-12 xl:col-span-7">
-                  <Card className="shadow-md h-[650px] flex flex-col border-slate-200">
-                    <CardHeader className="py-4 border-b bg-white shrink-0">
-                      <CardTitle className="text-sm font-bold flex items-center gap-2">
+                {/* 3. LÍNEA DE TIEMPO Y COMENTARIOS (Principal) */}
+                <Card className="flex-1 min-h-[500px] border-slate-200 shadow-md flex flex-col">
+                  <CardHeader className="py-3 px-5 border-b bg-white shrink-0">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-bold flex items-center gap-2 text-slate-800">
                         <MessageSquare className="w-4 h-4 text-primary" />
-                        Línea de Tiempo y Comentarios
-                        <Badge variant="secondary" className="ml-auto bg-slate-100 text-slate-600">{solicitud.comentarios.length}</Badge>
+                        Historial de Conversación
                       </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex-1 overflow-hidden p-0">
+                      <Badge variant="secondary" className="bg-slate-100 text-slate-600">
+                        {solicitud.comentarios.length} mensajes
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex-1 p-0 overflow-hidden relative">
+                    <div className="absolute inset-0">
                       <CommentSection
                         comentarios={solicitud.comentarios}
                         solicitudId={String(solicitud.id)}
                         expedienteId={String(expediente.id)}
                         isFinalizado={solicitud.finalizado}
                         variant="page"
+                        showHeader={false} // Header ya manejado por la Card ext
                       />
-                    </CardContent>
-                  </Card>
-                </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
               </div>
             ) : (
               /* ESTADO CUANDO NO HAY SOLICITUD */
-              <Card className="bg-slate-50 border-dashed border-2 border-slate-200 flex flex-col items-center justify-center py-20">
+              <Card className="bg-slate-50 border-dashed border-2 border-slate-200 flex flex-col items-center justify-center py-20 h-full min-h-[400px]">
                 <div className="p-4 bg-white rounded-full shadow-sm mb-4">
                   <Send className="w-8 h-8 text-slate-300" />
                 </div>
                 <h3 className="font-bold text-slate-600">No se ha iniciado el flujo de trabajo</h3>
                 <p className="text-sm text-slate-400 max-w-xs text-center mt-2 mb-6">
-                  Para comenzar a gestionar este expediente y asignar responsables, debe iniciar una solicitud.
+                  Este expediente está registrado pero no tiene un flujo de atención activo. Inicia el trámite para asignar responsables y plazos.
                 </p>
-                <Button onClick={() => setIsModalSolicitudOpen(true)} variant="outline" className="gap-2">
-                  <Briefcase className="w-4 h-4" /> Crear Solicitud Ahora
+                <Button onClick={() => setIsModalSolicitudOpen(true)} variant="outline" className="gap-2 border-primary/20 hover:bg-primary/5 text-primary sticky top-4">
+                  <Briefcase className="w-4 h-4" /> Configurar Flujo de Atención
                 </Button>
               </Card>
             )}

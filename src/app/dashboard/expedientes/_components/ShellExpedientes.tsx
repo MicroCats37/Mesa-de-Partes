@@ -71,7 +71,7 @@ export default function ShellExpedientes() {
   const ordering = searchParams.get("ordering") || "-fecha_creacion";
 
   useEffect(() => {
-    getUserCookie().then(setUser).catch(() => {});
+    getUserCookie().then(setUser).catch(() => { });
   }, []);
 
   const updateQueryParams = (newParams: Record<string, string | number | undefined>) => {
@@ -104,10 +104,16 @@ export default function ShellExpedientes() {
 
   // --- 6. SMART PREFETCH ---
   const handlePrefetch = (targetView: string) => {
+    // PARAMETROS CORRECTOS: Forzamos la página 1 (offset 0)
+    const prefetchParams = {
+      ...hookParams,
+      offset: 0,
+    };
+
     // Usamos la misma lógica que el hook para la Key
     queryClient.prefetchQuery({
-      queryKey: [...EXPEDIENTES_QUERY_KEY, targetView, hookParams],
-      queryFn: () => fetchExpedientesFn(targetView, hookParams),
+      queryKey: [...EXPEDIENTES_QUERY_KEY, targetView, prefetchParams],
+      queryFn: () => fetchExpedientesFn(targetView, prefetchParams),
       staleTime: 1000 * 60 * 5,
     });
   };
@@ -128,7 +134,7 @@ export default function ShellExpedientes() {
     setSelectedExpediente(expediente);
     setIsModalExpedienteOpen(true);
   };
-  
+
   const handleOpenEditSolicitud = (expediente: Expediente) => {
     setSelectedExpediente(expediente);
     setIsModalSolicitudOpen(true);
@@ -148,7 +154,7 @@ export default function ShellExpedientes() {
         const nuevoExpediente = await ExpedientecreateMutation.mutateAsync(data as ExpedienteCreateFormData);
         setIsModalExpedienteOpen(false);
         setSelectedExpediente(nuevoExpediente);
-        
+
         // Abrir solicitud inmediatamente
         // setTimeout opcional para suavidad visual
         setTimeout(() => setIsModalSolicitudOpen(true), 150);
@@ -160,14 +166,14 @@ export default function ShellExpedientes() {
 
   const handleSaveSolicitud = async (data: SolicitudCreateFormData | SolicitudUpdateFormData) => {
     if (selectedExpediente) {
-        if (!selectedExpediente.solicitud) {
-             await SolicitudcreateMutation.mutateAsync(data as SolicitudCreateFormData);
-        } else {
-             await SolicitudupdateMutation.mutateAsync({
-                id: selectedExpediente.solicitud.id,
-                data: data as SolicitudUpdateFormData,
-              });
-        }
+      if (!selectedExpediente.solicitud) {
+        await SolicitudcreateMutation.mutateAsync(data as SolicitudCreateFormData);
+      } else {
+        await SolicitudupdateMutation.mutateAsync({
+          id: selectedExpediente.solicitud.id,
+          data: data as SolicitudUpdateFormData,
+        });
+      }
     }
   };
 
@@ -195,10 +201,10 @@ export default function ShellExpedientes() {
             key={value}
             variant={viewType === value ? "default" : "outline"}
             onClick={() => updateQueryParams({ view: value, page: 1 })}
-            
+
             // AQUÍ LA MAGIA
             onMouseEnter={() => handlePrefetch(value)}
-            
+
             className="flex items-center gap-2"
           >
             <Icon className="h-4 w-4" />

@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import {
   getEstadoLabel,
   getEstadosVisiblesPorRol,
@@ -52,7 +53,7 @@ export function SmartEstadoSelect({
   const isValueInOptions = opcionesDisponibles.some(
     (opt) => opt.value === field.value
   );
-  
+
   // Sobreescribimos si el valor no está en la lista (estado antiguo/otro rol)
   // O si es el caso especial de "Enviado a Área" para mostrar el nombre del área
   const shouldOverrideText = !isValueInOptions || (field.value === "ENVIADO_A_AREA" && usuarioAsignado?.area?.nombre);
@@ -71,14 +72,13 @@ export function SmartEstadoSelect({
   return (
     <div className="space-y-2">
       {label && (
-        <label
+        <Label
           htmlFor={name}
-          className={`text-xs font-bold uppercase tracking-wider ${
-            error ? "text-destructive" : "text-muted-foreground"
-          }`}
+          className={`text-sm font-medium ${error ? "text-destructive" : "text-muted-foreground"
+            }`}
         >
           {label}
-        </label>
+        </Label>
       )}
 
       <Select
@@ -94,7 +94,7 @@ export function SmartEstadoSelect({
           */}
           <SelectValue placeholder="Seleccione estado">
             {shouldOverrideText ? (
-              <span>{getDisplayText()}</span> 
+              <span>{getDisplayText()}</span>
             ) : undefined}
           </SelectValue>
         </SelectTrigger>

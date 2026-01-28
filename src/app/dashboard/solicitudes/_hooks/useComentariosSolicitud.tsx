@@ -10,7 +10,8 @@ import {
 } from "@/validations/solicitudes";
 import {
   appendNestedItemInCache,
-  removeNestedItemFromCache
+  removeNestedItemFromCache,
+  appendCommentToExpedienteList
 } from "@/lib/react-query/cache-utils";
 import { SOLICITUDES_QUERY_KEY } from "./useSolicitudes";
 import { EXPEDIENTES_QUERY_KEY } from "../../expedientes/_hooks/useExpedientes";
@@ -38,6 +39,15 @@ export const usePostComentario = ({ solicitudId, expedienteId }: ComentarioHookP
           SOLICITUDES_QUERY_KEY,
           solicitudId,
           "comentarios",
+          newComentario
+        );
+
+        // ACTUALIZACIÓN CRUZADA: Buscar y actualizar también en la lista de Expedientes
+        // Esto arregla el contador en ExpedienteCard cuando se comenta desde ahí
+        appendCommentToExpedienteList(
+          queryClient,
+          EXPEDIENTES_QUERY_KEY,
+          solicitudId,
           newComentario
         );
 

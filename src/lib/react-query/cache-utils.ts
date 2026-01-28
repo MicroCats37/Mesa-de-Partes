@@ -227,3 +227,40 @@ export function updateNestedItemInCache<
 }
 
 
+
+/**
+ * ACTUALIZAR COMENTARIOS EN LISTA DE EXPEDIENTES (Nivel Profundo)
+ * Estructura: Expediente -> solicitud -> comentarios[]
+ * 
+ * @param solicitudId - ID de la solicitud anidada
+ * @param newComentario - Nuevo comentario a agregar
+ */
+export function appendCommentToExpedienteList(
+    queryClient: QueryClient,
+    queryKey: QueryKey,
+    solicitudId: number | string,
+    newComentario: any
+) {
+    // Usamos 'any' en generico para flexibilidad, pero sabemos la estructura
+    queryClient.setQueriesData<PaginatedResponse<any>>({ queryKey }, (oldData) => {
+        if (!oldData || !oldData.results) return oldData;
+
+        return {
+            ...oldData,
+            results: oldData.results.map((expediente) => {
+                // Verificar si el expediente tiene solicitud y si coincide el ID
+                if (expediente.solicitud && String(expediente.solicitud.id) === String(solicitudId)) {
+                    const currentComments = expediente.solicitud.comentarios || [];
+                    return {
+                        ...expediente,
+                        solicitud: {
+                            ...expediente.solicitud,
+                            comentarios: [...currentComments, newComentario]
+                        }
+                    };
+                }
+                return expediente;
+            }),
+        };
+    });
+}
